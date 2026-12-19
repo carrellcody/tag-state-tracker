@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AvailableUnitTags } from "./AvailableUnitTags";
@@ -69,19 +69,6 @@ describe("Available tags popup", () => {
     expect(screen.queryByText("old")).not.toBeInTheDocument();
     expect(fetcher.mock.calls[1][1].cache).toBe("no-store");
   });
-  it("lets an open popup refresh after an upload and hides old tags during the refresh", async () => {
-    let finishRefresh: (response: Response) => void;
-    mockTagFetch(vi.fn()
-      .mockResolvedValueOnce(new Response("Unit,Elk,Deer,Pronghorn\n2,old,D1,P1"))
-      .mockImplementationOnce(() => new Promise<Response>((resolve) => { finishRefresh = resolve; })));
-    show();
-    expect(await screen.findByText("old")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Refresh tags" }));
-    expect(await screen.findByText("Loading available tags…")).toBeInTheDocument();
-    expect(screen.queryByText("old")).not.toBeInTheDocument();
-    finishRefresh(new Response("Unit,Elk,Deer,Pronghorn\n2,new,D1,P1"));
-    expect(await screen.findByText("new")).toBeInTheDocument();
-  });
   it("keeps tag links available when the land statistics file has not been uploaded", async () => {
     vi.stubGlobal("fetch", vi.fn((url) => Promise.resolve(String(url).includes("file=UnitInfo.csv")
       ? new Response("", { status: 404 })
@@ -90,7 +77,7 @@ describe("Available tags popup", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("after UnitInfo.csv is uploaded");
     expect(await screen.findByRole("link", { name: "D1" })).toHaveAttribute("href", "/deer-draw?huntCode=D1");
   });
-  it("refreshes land statistics after a replaced upload without showing old values while loading", async () => {
+  it("loads fresh land statistics when reopened without showing old values while loading", async () => {
     let finishRefresh: (response: Response) => void;
     const infoFetcher = vi.fn()
       .mockResolvedValueOnce(new Response("Unit,Acres,Acres Public,percent_public\n2,123456,65432,53.5"))
@@ -98,10 +85,12 @@ describe("Available tags popup", () => {
     vi.stubGlobal("fetch", vi.fn((url) => String(url).includes("file=UnitInfo.csv")
       ? infoFetcher()
       : Promise.resolve(new Response("Unit,Elk,Deer,Pronghorn\n2,E1,D1,P1"))));
-    show();
+    const client = new QueryClient();
+    const first = show("2", client);
     expect(await screen.findByText("123,456")).toBeInTheDocument();
     await screen.findByRole("link", { name: "D1" });
-    fireEvent.click(screen.getByRole("button", { name: "Refresh tags" }));
+    first.unmount();
+    show("2", client);
     expect(await screen.findByText("Loading land statistics…")).toBeInTheDocument();
     expect(screen.queryByText("123,456")).not.toBeInTheDocument();
     finishRefresh(new Response("Unit,Acres,Acres Public,percent_public\n2,200000,100000,50"));

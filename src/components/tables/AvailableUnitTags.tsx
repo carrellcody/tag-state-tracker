@@ -65,10 +65,7 @@ export function AvailableUnitTags({ unit }: { unit: string }) {
           </>
         )}
       </div>
-      <div className="flex items-center justify-between gap-3 mb-3">
-        <h3 className="font-semibold">Available tags</h3>
-        <button onClick={() => { refetch(); unitInfo.refetch(); }} disabled={isFetching || unitInfo.isFetching} className="text-primary underline text-lg disabled:opacity-50">Refresh tags</button>
-      </div>
+      <h3 className="font-semibold mb-3">Available tags</h3>
       {isPending || isFetching ? <p role="status">Loading available tags…</p> : error ? (
         <div className="space-y-2">
           <p role="alert">{error.message}</p>
