@@ -224,6 +224,7 @@ const UnitMap: React.FC = () => {
 
       // GMU boundary layer (default map.data)
       map.data.setStyle({
+        zIndex: 2,
         fillColor: primaryColor,
         fillOpacity: 0.08,
         strokeColor: boundaryColor,
@@ -305,6 +306,7 @@ const UnitMap: React.FC = () => {
         const landType = String(feature.getProperty?.("Land_Type") ?? "");
         const colors = LAND_COLORS[landType] ?? { fill: "#9ca3af", stroke: "#6b7280" };
         return {
+          zIndex: 1,
           clickable: false,
           fillColor: colors.fill,
           fillOpacity: 0.25,
