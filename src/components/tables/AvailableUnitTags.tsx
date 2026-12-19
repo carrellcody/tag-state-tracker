@@ -1,20 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
 import { parseUnitTagsCsv, tagsForUnit, TAG_SPECIES } from "@/lib/unitTags";
 import { CSV_VERSION } from "@/utils/csvVersion";
 
 export function AvailableUnitTags({ unit }: { unit: string }) {
-  const { session, user } = useAuth();
   const { data, isPending, isFetching, error, refetch } = useQuery({
-    queryKey: ["map-unit-tags", CSV_VERSION, user?.id ?? "anonymous"],
+    queryKey: ["map-unit-tags", CSV_VERSION],
     queryFn: async ({ signal }) => {
       const response = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/serve-csv?file=tags_by_unit.csv&v=${CSV_VERSION}`,
-        { signal, cache: "no-store", headers: session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {} },
+        { signal, cache: "no-store" },
       );
-      if (response.status === 401) throw new Error("Sign in to view available tags.");
-      if (response.status === 403) throw new Error("Pro membership is required to view available tags.");
       if (response.status === 404) throw new Error("Tag lists are not available yet. Please check back after tags_by_unit.csv is uploaded.");
       if (!response.ok) throw new Error("Unable to load available tags. Please try again.");
       return parseUnitTagsCsv(await response.text());
@@ -37,9 +32,7 @@ export function AvailableUnitTags({ unit }: { unit: string }) {
       {isPending || isFetching ? <p role="status">Loading available tags…</p> : error ? (
         <div className="space-y-2">
           <p role="alert">{error.message}</p>
-          {error.message.startsWith("Sign in") ? <Link to="/auth" className="text-primary underline">Sign in</Link>
-            : error.message.startsWith("Pro membership") ? <Link to="/subscription" className="text-primary underline">Get Pro access</Link>
-            : <button onClick={() => refetch()} className="text-primary underline">Try again</button>}
+          <button onClick={() => refetch()} className="text-primary underline">Try again</button>
         </div>
       ) : (
         <>

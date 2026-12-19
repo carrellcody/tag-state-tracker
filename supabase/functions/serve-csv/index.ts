@@ -51,6 +51,7 @@ const PUBLIC_FILES = new Set([
   "antOTC25.csv",
   "AntDraw25Subtable.csv",
   "leftovers26.csv",
+  "tags_by_unit.csv",
 ]);
 
 // Files that require any authenticated user (no Pro subscription required)

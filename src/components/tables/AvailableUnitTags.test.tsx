@@ -27,12 +27,13 @@ describe("Available tags popup", () => {
     show();
     expect(await screen.findByText("No available tags listed for this unit.")).toBeInTheDocument();
   });
-  it("shows the sign-in requirement when the CSV access check rejects an anonymous visitor", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("Unauthorized", { status: 401 })));
+  it("requests public tag lists without credentials or a membership requirement", async () => {
+    const fetcher = vi.fn().mockResolvedValue(new Response("Unit,Elk,Deer,Pronghorn\n2,E1,D1,P1"));
+    vi.stubGlobal("fetch", fetcher);
     show();
-    expect(await screen.findByRole("alert")).toHaveTextContent("Sign in to view available tags.");
-    expect(screen.getByRole("link", { name: /^Sign in$/ })).toHaveAttribute("href", "/auth");
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(await screen.findByRole("table", { name: "Unit 2 tags by species" })).toBeInTheDocument();
+    expect(fetcher.mock.calls[0][1]).not.toHaveProperty("headers");
+    expect(screen.queryByRole("link", { name: /Sign in|Get Pro access/ })).not.toBeInTheDocument();
   });
   it("requests fresh data when the popup is reopened after a new upload", async () => {
     const fetcher = vi.fn()
