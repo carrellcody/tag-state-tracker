@@ -38,6 +38,7 @@ const ALLOWED_FILES = [
   "sheepfinal26.csv",
   "secondarydraw26.csv",
   "leftovers26.csv",
+  "tags_by_unit.csv",
 ];
 
 interface UploadResult {

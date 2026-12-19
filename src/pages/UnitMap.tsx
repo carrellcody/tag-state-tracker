@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import pointOnFeature from "@turf/point-on-feature";
 import type { Feature, GeoJsonProperties, Geometry } from "geojson";
 import { SEOHead } from "@/components/SEOHead";
+import { createPortal } from "react-dom";
+import { AvailableUnitTags } from "@/components/tables/AvailableUnitTags";
 
 // The attribute key on each GeoJSON feature that holds the unit number.
 // Update this to match the column in your shapefile (e.g. "GMUID", "UNIT", "DAU").
@@ -54,7 +56,7 @@ type GoogleMapsNamespace = {
     Data: new () => GoogleMapData;
     LatLngBounds: new () => GoogleLatLngBounds;
     InfoWindow: new () => {
-      setContent: (content: string) => void;
+      setContent: (content: string | HTMLElement) => void;
       setPosition: (position: unknown) => void;
       open: (map: GoogleMap) => void;
     };
@@ -190,6 +192,7 @@ const UnitMap: React.FC = () => {
   const labelMarkersRef = useRef<GoogleMarker[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [errorMsg, setErrorMsg] = useState<string>("");
+  const [tagPopup, setTagPopup] = useState<{ unit: string; container: HTMLDivElement } | null>(null);
   const targetUnit = React.useMemo(() => {
     const raw = new URLSearchParams(window.location.search).get("unit");
     return raw ? normalizeUnit(raw) : null;
@@ -244,9 +247,9 @@ const UnitMap: React.FC = () => {
       map.data.addListener("click", (e: GoogleMapFeatureEvent) => {
         const unit = pickUnitNumberFromFeature(e.feature);
         if (!unit) return;
-        infoWindow.setContent(
-          `<div style="font-family:sans-serif;font-weight:600;color:#222;">Unit ${unit}</div>`
-        );
+        const container = document.createElement("div");
+        setTagPopup({ unit, container });
+        infoWindow.setContent(container);
         infoWindow.setPosition(e.latLng);
         infoWindow.open(map);
       });
@@ -312,6 +315,7 @@ const UnitMap: React.FC = () => {
         const landType = String(feature.getProperty?.("Land_Type") ?? "");
         const colors = LAND_COLORS[landType] ?? { fill: "#9ca3af", stroke: "#6b7280" };
         return {
+          clickable: false,
           fillColor: colors.fill,
           fillOpacity: 0.25,
           strokeColor: colors.stroke,
@@ -387,6 +391,7 @@ const UnitMap: React.FC = () => {
 
   return (
     <>
+      {tagPopup && createPortal(<AvailableUnitTags unit={tagPopup.unit} />, tagPopup.container)}
       <SEOHead
         title="Colorado GMU Map | TalloTags"
         description="Interactive satellite map of Colorado Game Management Unit boundaries with public land overlays."

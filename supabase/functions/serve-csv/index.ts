@@ -37,6 +37,7 @@ const ALLOWED_FILES = new Set([
   "sheepfinal26.csv",
   "secondarydraw26.csv",
   "leftovers26.csv",
+  "tags_by_unit.csv",
 ]);
 
 const PUBLIC_FILES = new Set([
@@ -159,7 +160,7 @@ serve(async (req) => {
       headers: {
         ...corsHeaders,
         "Content-Type": "text/csv; charset=utf-8",
-        "Cache-Control": "private, max-age=300",
+        "Cache-Control": filename === "tags_by_unit.csv" ? "private, no-store" : "private, max-age=300",
       },
     });
   } catch (err) {
