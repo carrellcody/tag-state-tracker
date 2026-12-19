@@ -1,4 +1,5 @@
 # Current tasks
+- Completed: replaced the shared light-blue accent with #6b7280 at 50% opacity; browser checks confirmed exact table header and hover colors.
 - Completed: upload/serving allowlists and scrollable unit-matched species tag tables.
 - Completed: map tag lists are public without sign-in; source storage remains private.
 - Completed: each map tag opens its species Draw Stats page with that hunt code selected and conflicting filters reset; 12 tests and a real Pronghorn browser check passed.

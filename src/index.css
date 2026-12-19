@@ -8,7 +8,7 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    /* TalloTags brand colors - Greens with yellow/blue accents */
+    /* TalloTags brand colors - Greens with yellow/gray accents */
     --background: 0 0% 100%;
     --foreground: 130 29% 12%;
 
@@ -32,8 +32,8 @@ All colors MUST be HSL.
     --muted: 105 10% 90%;
     --muted-foreground: 130 15% 40%;
 
-    /* Light blue accent #E3F3F6 */
-    --accent: 189 49% 93%;
+    /* Muted gray accent #6b7280, applied at 50% opacity */
+    --accent: 220 8.94% 46.08%;
     --accent-foreground: 130 29% 12%;
 
     /* Map boundary maroon */
@@ -63,7 +63,7 @@ All colors MUST be HSL.
     --sidebar-foreground: 130 29% 12%;
     --sidebar-primary: 105 30% 41%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 189 49% 93%;
+    --sidebar-accent: 220 8.94% 46.08%;
     --sidebar-accent-foreground: 130 29% 12%;
     --sidebar-border: 105 10% 85%;
     --sidebar-ring: 105 30% 41%;
