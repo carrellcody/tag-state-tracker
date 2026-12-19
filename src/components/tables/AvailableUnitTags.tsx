@@ -46,28 +46,28 @@ export function AvailableUnitTags({ unit }: { unit: string }) {
   const rowCount = Math.max(...TAG_SPECIES.map((species) => tags[species].length));
 
   return (
-    <section className="w-[min(420px,70vw)] bg-background text-foreground font-sans text-sm">
-      <h2 className="font-semibold text-base mb-1">Unit {unit}</h2>
+    <section className="w-full bg-background text-foreground font-sans text-[21px] leading-normal">
+      <h2 className="font-semibold text-2xl mb-1">Unit {unit}</h2>
       <div className="mb-3">
         {unitInfo.isPending || unitInfo.isFetching ? <p role="status">Loading land statistics…</p> : unitInfo.error ? (
           <div className="space-y-1">
             <p role="alert">{unitInfo.error.message}</p>
-            <button onClick={() => unitInfo.refetch()} className="text-primary underline text-xs">Retry land statistics</button>
+            <button onClick={() => unitInfo.refetch()} className="text-primary underline text-lg">Retry land statistics</button>
           </div>
         ) : (
           <>
-            <dl aria-label={`Land statistics for Unit ${unit}`} className="grid grid-cols-3 gap-2 rounded-md border border-border bg-muted p-2 text-xs">
+            <dl aria-label={`Land statistics for Unit ${unit}`} className="grid grid-cols-3 gap-2 rounded-md border border-border bg-muted p-2 text-lg">
               <div><dt>Total Acres</dt><dd className="font-semibold mt-1">{formatUnitInfoValue(info?.Acres)}</dd></div>
               <div><dt>Public Acres</dt><dd className="font-semibold mt-1">{formatUnitInfoValue(info?.["Acres Public"])}</dd></div>
               <div><dt>Percent Public Land</dt><dd className="font-semibold mt-1">{formatUnitInfoValue(info?.percent_public, true)}</dd></div>
             </dl>
-            {!info && <p className="mt-1 text-muted-foreground text-xs">No land statistics listed for this unit.</p>}
+            {!info && <p className="mt-1 text-muted-foreground text-lg">No land statistics listed for this unit.</p>}
           </>
         )}
       </div>
       <div className="flex items-center justify-between gap-3 mb-3">
         <h3 className="font-semibold">Available tags</h3>
-        <button onClick={() => { refetch(); unitInfo.refetch(); }} disabled={isFetching || unitInfo.isFetching} className="text-primary underline text-xs disabled:opacity-50">Refresh tags</button>
+        <button onClick={() => { refetch(); unitInfo.refetch(); }} disabled={isFetching || unitInfo.isFetching} className="text-primary underline text-lg disabled:opacity-50">Refresh tags</button>
       </div>
       {isPending || isFetching ? <p role="status">Loading available tags…</p> : error ? (
         <div className="space-y-2">
@@ -79,7 +79,7 @@ export function AvailableUnitTags({ unit }: { unit: string }) {
           <div role="region" aria-label={`Available tags for Unit ${unit}`} tabIndex={0}
             className="max-h-64 overflow-y-auto overscroll-contain border border-border rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
             onWheel={(event) => event.stopPropagation()} onTouchMove={(event) => event.stopPropagation()}>
-            <table aria-label={`Unit ${unit} tags by species`} className="w-full table-fixed text-xs">
+            <table aria-label={`Unit ${unit} tags by species`} className="w-full table-fixed text-lg">
               <thead className="sticky top-0 bg-muted">
                 <tr>{TAG_SPECIES.map((species) => <th key={species} scope="col" className="px-2 py-2 text-left font-semibold border-b border-border">{species}</th>)}</tr>
               </thead>

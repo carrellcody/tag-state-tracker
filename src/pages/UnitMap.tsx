@@ -55,11 +55,6 @@ type GoogleMapsNamespace = {
     Map: new (element: HTMLElement, options: Record<string, unknown>) => GoogleMap;
     Data: new () => GoogleMapData;
     LatLngBounds: new () => GoogleLatLngBounds;
-    InfoWindow: new () => {
-      setContent: (content: string | HTMLElement) => void;
-      setPosition: (position: unknown) => void;
-      open: (map: GoogleMap) => void;
-    };
     Marker: new (options: Record<string, unknown>) => GoogleMarker;
     SymbolPath: { CIRCLE: unknown };
   };
@@ -192,7 +187,7 @@ const UnitMap: React.FC = () => {
   const labelMarkersRef = useRef<GoogleMarker[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [errorMsg, setErrorMsg] = useState<string>("");
-  const [tagPopup, setTagPopup] = useState<{ unit: string; container: HTMLDivElement } | null>(null);
+  const [tagPopup, setTagPopup] = useState<string | null>(null);
   const targetUnit = React.useMemo(() => {
     const raw = new URLSearchParams(window.location.search).get("unit");
     return raw ? normalizeUnit(raw) : null;
@@ -243,15 +238,10 @@ const UnitMap: React.FC = () => {
         map.data.revertStyle();
       });
 
-      const infoWindow = new window.google.maps.InfoWindow();
       map.data.addListener("click", (e: GoogleMapFeatureEvent) => {
         const unit = pickUnitNumberFromFeature(e.feature);
         if (!unit) return;
-        const container = document.createElement("div");
-        setTagPopup({ unit, container });
-        infoWindow.setContent(container);
-        infoWindow.setPosition(e.latLng);
-        infoWindow.open(map);
+        setTagPopup(unit);
       });
 
       const targetBounds = new window.google.maps.LatLngBounds();
@@ -288,7 +278,7 @@ const UnitMap: React.FC = () => {
               label: {
                 text: unit,
                 color: "#ffffff",
-                fontSize: "13px",
+                fontSize: "19.5px",
                 fontWeight: "700",
                 className: "gmu-unit-label",
               },
@@ -391,7 +381,14 @@ const UnitMap: React.FC = () => {
 
   return (
     <>
-      {tagPopup && createPortal(<AvailableUnitTags unit={tagPopup.unit} />, tagPopup.container)}
+      {tagPopup && createPortal(
+        <div role="dialog" aria-label={`Unit ${tagPopup} information`}
+          className="fixed right-4 top-1/2 -translate-y-1/2 z-50 w-[min(540px,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-lg border border-border bg-background p-4 shadow-xl">
+          <div className="flex justify-end mb-1">
+            <button aria-label="Close unit information" onClick={() => setTagPopup(null)} className="text-lg text-primary underline">Close</button>
+          </div>
+          <AvailableUnitTags key={tagPopup} unit={tagPopup} />
+        </div>, document.body)}
       <SEOHead
         title="Colorado GMU Map | TalloTags"
         description="Interactive satellite map of Colorado Game Management Unit boundaries with public land overlays."
@@ -425,7 +422,7 @@ const UnitMap: React.FC = () => {
             </div>
           )}
           {status === "ready" && (
-            <div className="absolute bottom-4 left-4 bg-background/90 backdrop-blur-sm border border-border rounded-md shadow p-3 text-xs space-y-2">
+            <div className="absolute bottom-4 left-4 bg-background/90 backdrop-blur-sm border border-border rounded-md shadow p-3 text-2xl space-y-2">
               <div className="font-semibold text-foreground">Public Lands</div>
               <div className="flex items-center gap-2">
                 <span className="inline-block w-3 h-3 rounded-sm" style={{ backgroundColor: LAND_COLORS["National Forest"].fill }} />
