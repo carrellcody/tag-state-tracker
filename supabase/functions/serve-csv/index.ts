@@ -38,6 +38,7 @@ const ALLOWED_FILES = new Set([
   "secondarydraw26.csv",
   "leftovers26.csv",
   "tags_by_unit.csv",
+  "UnitInfo.csv",
 ]);
 
 const PUBLIC_FILES = new Set([
@@ -52,6 +53,7 @@ const PUBLIC_FILES = new Set([
   "AntDraw25Subtable.csv",
   "leftovers26.csv",
   "tags_by_unit.csv",
+  "UnitInfo.csv",
 ]);
 
 // Files that require any authenticated user (no Pro subscription required)
@@ -161,7 +163,7 @@ serve(async (req) => {
       headers: {
         ...corsHeaders,
         "Content-Type": "text/csv; charset=utf-8",
-        "Cache-Control": filename === "tags_by_unit.csv" ? "private, no-store" : "private, max-age=300",
+        "Cache-Control": ["tags_by_unit.csv", "UnitInfo.csv"].includes(filename) ? "private, no-store" : "private, max-age=300",
       },
     });
   } catch (err) {

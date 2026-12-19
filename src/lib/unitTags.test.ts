@@ -1,7 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { parseUnitTagsCsv, tagsForUnit } from "./unitTags";
+import { parseUnitTagsCsv, tagsForUnit, parseUnitInfoCsv, infoForUnit, formatUnitInfoValue } from "./unitTags";
 
 describe("map unit tag lists", () => {
+  it("maps exact units to the three land statistics columns, including normalized headers", () => {
+    const rows = parseUnitInfoCsv('\uFEFFUnit,Acres,Acres Public,percent_public\n12,999,888,77\n002,"123,456",65432,53.5');
+    expect(infoForUnit(rows, "2")).toEqual({ Unit: "002", Acres: "123,456", "Acres Public": "65432", percent_public: "53.5" });
+    expect(infoForUnit(rows, "3")).toBeUndefined();
+  });
+  it("formats acres and percentages without turning missing values into zero", () => {
+    expect(formatUnitInfoValue("123456")).toBe("123,456");
+    expect(formatUnitInfoValue("53.5", true)).toBe("53.5%");
+    expect(formatUnitInfoValue("53.5%", true)).toBe("53.5%");
+    expect(formatUnitInfoValue("0")).toBe("0");
+    expect(formatUnitInfoValue("", true)).toBe("—");
+  });
+  it("rejects a land statistics file with missing columns", () => {
+    expect(() => parseUnitInfoCsv("Unit,Acres\n2,123")).toThrow("must contain Unit, Acres, Acres Public, and percent_public");
+  });
   it("matches the Unit column exactly, without including unit 12 for unit 2", () => {
     expect(tagsForUnit([{ Unit: "12", Elk: "wrong" }, { Unit: " 002 ", Elk: "right" }], "2").Elk).toEqual(["right"]);
   });

@@ -39,6 +39,7 @@ const ALLOWED_FILES = [
   "secondarydraw26.csv",
   "leftovers26.csv",
   "tags_by_unit.csv",
+  "UnitInfo.csv",
 ];
 
 interface UploadResult {

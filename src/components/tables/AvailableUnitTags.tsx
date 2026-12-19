@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { parseUnitTagsCsv, tagsForUnit, TAG_SPECIES, type TagSpecies } from "@/lib/unitTags";
+import { parseUnitTagsCsv, tagsForUnit, parseUnitInfoCsv, infoForUnit, formatUnitInfoValue, TAG_SPECIES, type TagSpecies } from "@/lib/unitTags";
 import { CSV_VERSION } from "@/utils/csvVersion";
 
 const DRAW_PATHS: Record<TagSpecies, string> = {
@@ -10,6 +10,22 @@ const DRAW_PATHS: Record<TagSpecies, string> = {
 };
 
 export function AvailableUnitTags({ unit }: { unit: string }) {
+  const unitInfo = useQuery({
+    queryKey: ["map-unit-info", CSV_VERSION],
+    queryFn: async ({ signal }) => {
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/serve-csv?file=UnitInfo.csv&v=${CSV_VERSION}`,
+        { signal, cache: "no-store" },
+      );
+      if (response.status === 404) throw new Error("Land statistics are not available yet. Please check back after UnitInfo.csv is uploaded.");
+      if (!response.ok) throw new Error("Unable to load land statistics. Please try again.");
+      return parseUnitInfoCsv(await response.text());
+    },
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  });
+  const info = infoForUnit(unitInfo.data ?? [], unit);
   const { data, isPending, isFetching, error, refetch } = useQuery({
     queryKey: ["map-unit-tags", CSV_VERSION],
     queryFn: async ({ signal }) => {
@@ -32,9 +48,26 @@ export function AvailableUnitTags({ unit }: { unit: string }) {
   return (
     <section className="w-[min(420px,70vw)] bg-background text-foreground font-sans text-sm">
       <h2 className="font-semibold text-base mb-1">Unit {unit}</h2>
+      <div className="mb-3">
+        {unitInfo.isPending || unitInfo.isFetching ? <p role="status">Loading land statistics…</p> : unitInfo.error ? (
+          <div className="space-y-1">
+            <p role="alert">{unitInfo.error.message}</p>
+            <button onClick={() => unitInfo.refetch()} className="text-primary underline text-xs">Retry land statistics</button>
+          </div>
+        ) : (
+          <>
+            <dl aria-label={`Land statistics for Unit ${unit}`} className="grid grid-cols-3 gap-2 rounded-md border border-border bg-muted p-2 text-xs">
+              <div><dt>Total Acres</dt><dd className="font-semibold mt-1">{formatUnitInfoValue(info?.Acres)}</dd></div>
+              <div><dt>Public Acres</dt><dd className="font-semibold mt-1">{formatUnitInfoValue(info?.["Acres Public"])}</dd></div>
+              <div><dt>Percent Public Land</dt><dd className="font-semibold mt-1">{formatUnitInfoValue(info?.percent_public, true)}</dd></div>
+            </dl>
+            {!info && <p className="mt-1 text-muted-foreground text-xs">No land statistics listed for this unit.</p>}
+          </>
+        )}
+      </div>
       <div className="flex items-center justify-between gap-3 mb-3">
         <h3 className="font-semibold">Available tags</h3>
-        <button onClick={() => refetch()} disabled={isFetching} className="text-primary underline text-xs disabled:opacity-50">Refresh tags</button>
+        <button onClick={() => { refetch(); unitInfo.refetch(); }} disabled={isFetching || unitInfo.isFetching} className="text-primary underline text-xs disabled:opacity-50">Refresh tags</button>
       </div>
       {isPending || isFetching ? <p role="status">Loading available tags…</p> : error ? (
         <div className="space-y-2">
