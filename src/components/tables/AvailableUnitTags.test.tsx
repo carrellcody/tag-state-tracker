@@ -19,6 +19,9 @@ describe("Available tags popup", () => {
     expect(within(table).getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Elk", "Deer", "Pronghorn"]);
     expect(within(table).getAllByRole("row")).toHaveLength(4);
     expect(within(table).getAllByRole("row")[2].textContent).toBe("E2—P2");
+    expect(within(table).getByRole("link", { name: "E2" })).toHaveAttribute("href", "/elk-draw?huntCode=E2");
+    expect(within(table).getByRole("link", { name: "D1" })).toHaveAttribute("href", "/deer-draw?huntCode=D1");
+    expect(within(table).getByRole("link", { name: "P2" })).toHaveAttribute("href", "/antelope-draw?huntCode=P2");
     expect(within(table).queryByText("wrong")).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Available tags for Unit 2" })).toHaveAttribute("tabindex", "0");
   });

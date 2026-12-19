@@ -1,6 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { parseUnitTagsCsv, tagsForUnit, TAG_SPECIES } from "@/lib/unitTags";
+import { Link } from "react-router-dom";
+import { parseUnitTagsCsv, tagsForUnit, TAG_SPECIES, type TagSpecies } from "@/lib/unitTags";
 import { CSV_VERSION } from "@/utils/csvVersion";
+
+const DRAW_PATHS: Record<TagSpecies, string> = {
+  Elk: "/elk-draw",
+  Deer: "/deer-draw",
+  Pronghorn: "/antelope-draw",
+};
 
 export function AvailableUnitTags({ unit }: { unit: string }) {
   const { data, isPending, isFetching, error, refetch } = useQuery({
@@ -46,7 +53,22 @@ export function AvailableUnitTags({ unit }: { unit: string }) {
               <tbody>
                 {Array.from({ length: rowCount }, (_, index) => (
                   <tr key={index} className="border-b border-border last:border-0">
-                    {TAG_SPECIES.map((species) => <td key={species} className="px-2 py-1.5 align-top break-all">{tags[species][index] ?? "—"}</td>)}
+                    {TAG_SPECIES.map((species) => {
+                      const tag = tags[species][index];
+                      return (
+                        <td key={species} className="px-2 py-1.5 align-top break-all">
+                          {tag ? (
+                            <Link
+                              to={`${DRAW_PATHS[species]}?huntCode=${encodeURIComponent(tag)}`}
+                              onClick={(event) => event.stopPropagation()}
+                              className="text-primary font-medium hover:underline"
+                            >
+                              {tag}
+                            </Link>
+                          ) : "—"}
+                        </td>
+                      );
+                    })}
                   </tr>
                 ))}
               </tbody>

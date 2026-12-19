@@ -18,6 +18,7 @@ import { usePersistedState } from "@/hooks/usePersistedState";
 import { HuntCodeSearchFilter } from "./HuntCodeSearchFilter";
 import { DolYearChart } from "./DolYearChart";
 import { SuccessRateYearChart } from "./SuccessRateYearChart";
+import { useLinkedHuntCodeFilter } from "@/hooks/useLinkedHuntCodeFilter";
 const ROWS_PER_PAGE = 50;
 
 function normalizeCsvKey(key: string) {
@@ -49,7 +50,6 @@ export function AntelopeDrawTableNew() {
   const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
   const [showMobileFilters, setShowMobileFilters] = useState(true);
   const [unitSearch, setUnitSearch] = usePersistedState("antelopeDrawNew_unitSearch", "");
-  const [huntCodeFilter, setHuntCodeFilter] = usePersistedState<string[]>("antelopeDrawNew_huntCodeFilter", []);
   const [sexFilter, setSexFilter] = usePersistedState<string[]>("antelopeDrawNew_sexFilter", ["All"]);
   const [seasonWeapons, setSeasonWeapons] = usePersistedState<string[]>("antelopeDrawNew_seasonWeapons", ["Any"]);
   const [hunterClass, setHunterClass] = usePersistedState("antelopeDrawNew_hunterClass", "A_R");
@@ -71,6 +71,26 @@ export function AntelopeDrawTableNew() {
   const [showHybridOnly, setShowHybridOnly] = usePersistedState("antelopeDrawNew_showHybridOnly", false);
   
   const [showHybridHelp, setShowHybridHelp] = useState(false);
+  useEffect(() => {
+    if (hunterClass === "A_NR" || hunterClass === "Y_NR") { setRfwFilter("none"); }
+  }, [hunterClass]);
+
+  const [huntCodeFilter, setHuntCodeFilter, linkedHuntCode] = useLinkedHuntCodeFilter("antelopeDrawNew_huntCodeFilter", () => {
+    setUnitSearch("");
+    setSexFilter(["All"]);
+    setSeasonWeapons(["Any"]);
+    setHunterClass("A_R");
+    setPloFilter("all");
+    setRfwFilter("all");
+    setMinPoints(0);
+    setMaxPoints(32);
+    setMinSuccessRate(0);
+    setShowNoApplicants("no");
+    setListFilter(["Any"]);
+    setShowFavoritesOnly(false);
+    setShowNoPointsOnly(false);
+    setShowHybridOnly(false);
+  });
 
   useEffect(() => {
     if (favorites.size === 0 && showFavoritesOnly) {
@@ -84,7 +104,7 @@ export function AntelopeDrawTableNew() {
 
   useEffect(() => {
     const loadPreferencePoints = async () => {
-      if (!user) return;
+      if (!user || linkedHuntCode) return;
       try {
         const { data: profile, error } = await supabase.from("profiles").select("antelope_preference_points, state_residency").eq("id", user.id).maybeSingle();
         if (error) { console.error("Error loading antelope preference points:", error); return; }
@@ -107,11 +127,7 @@ export function AntelopeDrawTableNew() {
       } catch (error) { console.error("Error loading antelope preference points:", error); }
     };
     loadPreferencePoints();
-  }, [user, hunterClassManuallyChanged, pointsInitialized]);
-
-  useEffect(() => {
-    if (hunterClass === "A_NR" || hunterClass === "Y_NR") { setRfwFilter("none"); }
-  }, [hunterClass]);
+  }, [user, hunterClassManuallyChanged, pointsInitialized, linkedHuntCode]);
 
   const huntCodeMap = useMemo(() => {
     const norm = (v: any) => String(v ?? "").replace(/\uFEFF/g, "").replace(/\u00A0/g, " ").trim().toUpperCase();
