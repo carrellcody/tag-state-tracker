@@ -8,10 +8,16 @@ import { CheckCircle2, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { SUBSCRIPTION_TIERS } from '@/utils/subscriptionTiers';
+import { STRIPE_PUBLISHABLE_KEY } from '@/utils/stripeConfig';
+import { EmbeddedProCheckout } from '@/components/EmbeddedProCheckout';
+import { CancelSubscriptionDialog } from '@/components/CancelSubscriptionDialog';
 
 export default function Subscription() {
   const { user, session, subscriptionStatus, checkSubscription } = useAuth();
-  const [portalLoading, setPortalLoading] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  // Set once a payment form has been prepared; the form then replaces the plan cards.
+  const [checkoutSecret, setCheckoutSecret] = useState<string | null>(null);
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -62,9 +68,12 @@ export default function Subscription() {
       return;
     }
 
+    // Without a publishable key the payment form can't load here, so use Stripe's hosted page.
+    const embedded = Boolean(STRIPE_PUBLISHABLE_KEY);
+    setCheckoutLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke('create-checkout', {
-        body: { price_id: SUBSCRIPTION_TIERS.pro.price_id },
+        body: { price_id: SUBSCRIPTION_TIERS.pro.price_id, embedded },
         headers: {
           Authorization: `Bearer ${session.access_token}`,
         },
@@ -72,8 +81,12 @@ export default function Subscription() {
 
       if (error) throw error;
 
-      if (data?.url) {
+      if (embedded && data?.client_secret) {
+        setCheckoutSecret(data.client_secret);
+      } else if (data?.url) {
         window.location.href = data.url;
+      } else {
+        throw new Error('Checkout could not be started');
       }
     } catch (error) {
       console.error('Error creating checkout:', error);
@@ -82,35 +95,14 @@ export default function Subscription() {
         description: "Failed to start checkout. Please try again.",
         variant: "destructive",
       });
+    } finally {
+      setCheckoutLoading(false);
     }
   };
 
-  const handleManageSubscription = async () => {
+  const handleManageSubscription = () => {
     if (!session) return;
-
-    setPortalLoading(true);
-    try {
-      const { data, error } = await supabase.functions.invoke('customer-portal', {
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
-      });
-
-      if (error) throw error;
-
-      if (data?.url) {
-        window.open(data.url, '_blank');
-      }
-    } catch (error) {
-      console.error('Error opening customer portal:', error);
-      toast({
-        title: "Error",
-        description: "Failed to open subscription management",
-        variant: "destructive",
-      });
-    } finally {
-      setPortalLoading(false);
-    }
+    setCancelOpen(true);
   };
 
   const getUserTier = () => {
@@ -148,6 +140,24 @@ export default function Subscription() {
           </p>
         </div>
 
+        {checkoutSecret ? (
+          <Card className="max-w-3xl mx-auto">
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle>Start your Pro membership</CardTitle>
+                <Button variant="outline" size="sm" onClick={() => setCheckoutSecret(null)}>
+                  Back to plans
+                </Button>
+              </div>
+              <CardDescription>
+                30 day free trial for new members, then {SUBSCRIPTION_TIERS.pro.price}. Cancel anytime.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="px-0 sm:px-6">
+              <EmbeddedProCheckout clientSecret={checkoutSecret} />
+            </CardContent>
+          </Card>
+        ) : (
         <div className="grid md:grid-cols-2 gap-4 sm:gap-6 max-w-3xl mx-auto">
           {/* Free Plan */}
           <Card className={currentTier === 'free' ? "border-primary" : ""}>
@@ -212,29 +222,24 @@ export default function Subscription() {
               ) : currentTier === 'pro' ? (
                 <Button 
                   onClick={handleManageSubscription}
-                  disabled={portalLoading}
                   className="w-full"
                 >
-                  {portalLoading ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Loading...
-                    </>
-                  ) : (
-                    'Manage Subscription'
-                  )}
+                  Manage Subscription
                 </Button>
               ) : (
                 <Button 
                   onClick={handleCheckout}
+                  disabled={checkoutLoading}
                   className="w-full"
                 >
+                  {checkoutLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Subscribe Now
                 </Button>
               )}
             </CardContent>
           </Card>
         </div>
+        )}
 
         <Card>
           <CardHeader>
@@ -256,6 +261,7 @@ export default function Subscription() {
           </CardContent>
         </Card>
       </div>
+      <CancelSubscriptionDialog open={cancelOpen} onOpenChange={setCancelOpen} />
     </div>
   );
 }

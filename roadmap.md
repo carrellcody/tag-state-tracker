@@ -1,4 +1,7 @@
 # Current tasks
+- Completed: on-site unsubscribe confirmation replaces the Stripe portal; inline payment form built on /subscription (19 tests and build pass; not exercised with a real signed-in payment).
+- Waiting on owner: Stripe publishable key (pk_live_...) to switch on the inline payment form; hosted Stripe page is used until then.
+- Waiting on owner: answer on whether unsubscribing ends access at period end (in use) or immediately.
 - Completed: unit details stay vertically centered at the right viewport edge with bounded scrolling; unit labels and popup fonts increased 50%, legend fonts doubled. Controlled browser checks passed; live Google Maps rejects the sandbox domain.
 - Completed: allow UnitInfo.csv and show unit-matched Total Acres, Public Acres, and Percent Public Land above map tags; 17 tests passed, compilation passed, and review found no issues.
 - Waiting on owner: upload UnitInfo.csv through /admin/upload to populate live land statistics (file is not uploaded yet).

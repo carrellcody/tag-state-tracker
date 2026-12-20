@@ -10,6 +10,8 @@ const corsHeaders = {
 
 const CheckoutSchema = z.object({
   price_id: z.string().regex(/^price_[a-zA-Z0-9]+$/, "Invalid Stripe price ID format"),
+  // true: payment form shown on the TalloTags subscription page; otherwise Stripe's hosted page
+  embedded: z.boolean().optional(),
 });
 
 serve(async (req) => {
@@ -31,7 +33,7 @@ serve(async (req) => {
 
     // Get price_id from request body with validation
     const requestBody = await req.json();
-    const { price_id } = CheckoutSchema.parse(requestBody);
+    const { price_id, embedded } = CheckoutSchema.parse(requestBody);
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", { 
       apiVersion: "2025-08-27.basil" 
@@ -82,15 +84,22 @@ serve(async (req) => {
             metadata: { user_id: user.id },
           }
         : { metadata: { user_id: user.id } },
-      success_url: `${origin}/welcome?success=true&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/subscription?canceled=true`,
+      ...(embedded
+        ? {
+            ui_mode: "embedded" as const,
+            return_url: `${origin}/welcome?success=true&session_id={CHECKOUT_SESSION_ID}`,
+          }
+        : {
+            success_url: `${origin}/welcome?success=true&session_id={CHECKOUT_SESSION_ID}`,
+            cancel_url: `${origin}/subscription?canceled=true`,
+          }),
       metadata: {
         user_id: user.id,
         trial_granted: eligibleForTrial ? "true" : "false",
       },
     });
 
-    return new Response(JSON.stringify({ url: session.url }), {
+    return new Response(JSON.stringify({ url: session.url, client_secret: session.client_secret }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 200,
     });

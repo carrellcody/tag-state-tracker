@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, CheckCircle2 } from 'lucide-react';
 import { SUBSCRIPTION_TIERS } from '@/utils/subscriptionTiers';
+import { CancelSubscriptionDialog } from '@/components/CancelSubscriptionDialog';
 
 
 const US_STATES = [
@@ -39,7 +40,7 @@ export default function Profile() {
     toast
   } = useToast();
   const [loading, setLoading] = useState(false);
-  const [portalLoading, setPortalLoading] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
   const [saveLoading, setSaveLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [email, setEmail] = useState('');
@@ -165,32 +166,9 @@ export default function Profile() {
       setSaveLoading(false);
     }
   };
-  const handleManageSubscription = async () => {
+  const handleManageSubscription = () => {
     if (!session) return;
-    setPortalLoading(true);
-    try {
-      const {
-        data,
-        error
-      } = await supabase.functions.invoke('customer-portal', {
-        headers: {
-          Authorization: `Bearer ${session.access_token}`
-        }
-      });
-      if (error) throw error;
-      if (data?.url) {
-        window.open(data.url, '_blank');
-      }
-    } catch (error) {
-      console.error('Error opening customer portal:', error);
-      toast({
-        title: "Error",
-        description: "Failed to open subscription management",
-        variant: "destructive"
-      });
-    } finally {
-      setPortalLoading(false);
-    }
+    setCancelOpen(true);
   };
 
   const handleRefreshSubscription = async () => {
@@ -273,11 +251,8 @@ export default function Profile() {
                   )}
                 </Button>
                 {subscriptionStatus?.subscribed ? (
-                  <Button onClick={handleManageSubscription} disabled={portalLoading} variant="outline">
-                    {portalLoading ? <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Loading...
-                      </> : 'Manage Subscription'}
+                  <Button onClick={handleManageSubscription} variant="outline">
+                    Manage Subscription
                   </Button>
                 ) : currentTier !== 'loading' && (
                   <Button onClick={() => navigate('/subscription')}>
@@ -287,7 +262,7 @@ export default function Profile() {
               </div>
             </div>
             {subscriptionStatus?.subscription_end && <p className="text-sm text-muted-foreground">
-                Renews on {new Date(subscriptionStatus.subscription_end).toLocaleDateString()}
+                {subscriptionStatus.cancel_at_period_end ? 'Pro access ends on' : 'Renews on'} {new Date(subscriptionStatus.subscription_end).toLocaleDateString()}
               </p>}
             
             <Separator />
@@ -436,5 +411,6 @@ export default function Profile() {
             </>}
         </Button>
       </div>
+      <CancelSubscriptionDialog open={cancelOpen} onOpenChange={setCancelOpen} />
     </div>;
 }

@@ -7,6 +7,8 @@ interface SubscriptionStatus {
   subscribed: boolean;
   product_id: string | null;
   subscription_end: string | null;
+  /** True once the member has unsubscribed; access continues until subscription_end. */
+  cancel_at_period_end?: boolean;
 }
 
 interface AuthContextType {
