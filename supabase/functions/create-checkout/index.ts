@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
+import { checkoutCollectionOptions } from "./collectionOptions.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -62,6 +63,7 @@ serve(async (req) => {
     const origin = req.headers.get("origin") || "https://nbkybwnjjzmwyiiciffm.lovableproject.com";
 
     const session = await stripe.checkout.sessions.create({
+      ...checkoutCollectionOptions,
       customer: customerId,
       customer_email: customerId ? undefined : user.email,
       client_reference_id: user.id, // Critical: links user regardless of email

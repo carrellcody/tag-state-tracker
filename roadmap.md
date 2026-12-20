@@ -1,4 +1,5 @@
 # Current tasks
+- Completed: disabled card-checkout phone collection and Link enrollment; verified both are absent in the live inline Stripe form without submitting payment; 22 tests pass.
 - Completed: on-site unsubscribe confirmation replaces the Stripe portal; inline payment form built on /subscription (19 tests and build pass; not exercised with a real signed-in payment).
 - Completed: owner supplied the Stripe publishable key, enabling inline checkout; real payment remains untested.
 - Completed: owner confirmed unsubscribing ends access at the end of the trial or paid period, with no further charge.
