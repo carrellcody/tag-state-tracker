@@ -19,6 +19,9 @@ import { HuntCodeSearchFilter } from "./HuntCodeSearchFilter";
 import { DolYearChart } from "./DolYearChart";
 import { SuccessRateYearChart } from "./SuccessRateYearChart";
 import { useLinkedHuntCodeFilter } from "@/hooks/useLinkedHuntCodeFilter";
+import { useDrawOdds28 } from "@/hooks/useDrawOdds28";
+import { indexOdds28, findOdds28, formatOdds28 } from "@/lib/drawOdds28";
+import { Link } from "react-router-dom";
 const ROWS_PER_PAGE = 50;
 
 function normalizeCsvKey(key: string) {
@@ -37,45 +40,48 @@ function isHybridEligible(row: any) {
   return getHybridCellValue(row) === 'Hybrid';
 }
 
-export function AntelopeDrawTableNew() {
+export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
   const { data, loading, error } = useCsvData(`/data/Fullant26Final.csv?v=${CSV_VERSION}`);
   const { data: subtableData } = useCsvData(`/data/AntDraw25Subtable.csv?v=${CSV_VERSION}`);
   const { data: codePages } = useCsvData(`/data/ant26code_pages.csv?v=${CSV_VERSION}`);
   const { favorites, toggleFavorite, clearAllFavorites } = useFavorites("antelope_draw_new");
   const { user } = useAuth();
+  const oddsQuery = useDrawOdds28(odds28, user?.id);
+  const oddsIndex = useMemo(() => indexOdds28(oddsQuery.data ?? []), [oddsQuery.data]);
+  const statePrefix = odds28 ? "antelopeDraw28" : "antelopeDrawNew";
   const isMobile = useIsMobile();
   const [currentPage, setCurrentPage] = useState(1);
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
   const [showMobileFilters, setShowMobileFilters] = useState(true);
-  const [unitSearch, setUnitSearch] = usePersistedState("antelopeDrawNew_unitSearch", "");
-  const [sexFilter, setSexFilter] = usePersistedState<string[]>("antelopeDrawNew_sexFilter", ["All"]);
-  const [seasonWeapons, setSeasonWeapons] = usePersistedState<string[]>("antelopeDrawNew_seasonWeapons", ["Any"]);
-  const [hunterClass, setHunterClass] = usePersistedState("antelopeDrawNew_hunterClass", "A_R");
-  const [hunterClassManuallyChanged, setHunterClassManuallyChanged] = usePersistedState("antelopeDrawNew_hunterClassManuallyChanged", false);
-  const [ploFilter, setPloFilter] = usePersistedState("antelopeDrawNew_ploFilter", "all");
-  const [rfwFilter, setRfwFilter] = usePersistedState("antelopeDrawNew_rfwFilter", "all");
-  const [minPoints, setMinPoints] = usePersistedState("antelopeDrawNew_minPoints", 0);
-  const [maxPoints, setMaxPoints] = usePersistedState("antelopeDrawNew_maxPoints", 32);
-  const [minSuccessRate, setMinSuccessRate] = usePersistedState("antelopeDrawNew_minSuccessRate", 0);
-  const [userPreferencePoints, setUserPreferencePoints] = usePersistedState("antelopeDrawNew_userPreferencePoints", 0);
-  const [pointsInitialized, setPointsInitialized] = usePersistedState("antelopeDrawNew_pointsInitialized", false);
-  const [showNoApplicants, setShowNoApplicants] = usePersistedState("antelopeDrawNew_showNoApplicants", "no");
-  const [listFilter, setListFilter] = usePersistedState<string[]>("antelopeDrawNew_listFilter", ["Any"]);
-  const [showFavoritesOnly, setShowFavoritesOnly] = usePersistedState("antelopeDrawNew_showFavoritesOnly", false);
-  const [showPreviousYears, setShowPreviousYears] = usePersistedState("antelopeDrawNew_showPreviousYears", false);
-  const [showUnitStats, setShowUnitStats] = usePersistedState("antelopeDrawNew_showUnitStats", false);
+  const [unitSearch, setUnitSearch] = usePersistedState(`${statePrefix}_unitSearch`, "");
+  const [sexFilter, setSexFilter] = usePersistedState<string[]>(`${statePrefix}_sexFilter`, ["All"]);
+  const [seasonWeapons, setSeasonWeapons] = usePersistedState<string[]>(`${statePrefix}_seasonWeapons`, ["Any"]);
+  const [hunterClass, setHunterClass] = usePersistedState(`${statePrefix}_hunterClass`, "A_R");
+  const [hunterClassManuallyChanged, setHunterClassManuallyChanged] = usePersistedState(`${statePrefix}_hunterClassManuallyChanged`, false);
+  const [ploFilter, setPloFilter] = usePersistedState(`${statePrefix}_ploFilter`, "all");
+  const [rfwFilter, setRfwFilter] = usePersistedState(`${statePrefix}_rfwFilter`, "all");
+  const [minPoints, setMinPoints] = usePersistedState(`${statePrefix}_minPoints`, 0);
+  const [maxPoints, setMaxPoints] = usePersistedState(`${statePrefix}_maxPoints`, 32);
+  const [minSuccessRate, setMinSuccessRate] = usePersistedState(`${statePrefix}_minSuccessRate`, 0);
+  const [userPreferencePoints, setUserPreferencePoints] = usePersistedState(`${statePrefix}_userPreferencePoints`, 0);
+  const [pointsInitialized, setPointsInitialized] = usePersistedState(`${statePrefix}_pointsInitialized`, false);
+  const [showNoApplicants, setShowNoApplicants] = usePersistedState(`${statePrefix}_showNoApplicants`, "no");
+  const [listFilter, setListFilter] = usePersistedState<string[]>(`${statePrefix}_listFilter`, ["Any"]);
+  const [showFavoritesOnly, setShowFavoritesOnly] = usePersistedState(`${statePrefix}_showFavoritesOnly`, false);
+  const [showPreviousYears, setShowPreviousYears] = usePersistedState(`${statePrefix}_showPreviousYears`, false);
+  const [showUnitStats, setShowUnitStats] = usePersistedState(`${statePrefix}_showUnitStats`, false);
   const UNIT_STAT_COLS = ["Total_Acres", "Public_Acres", "Public_Percent"];
-  const [showNoPointsOnly, setShowNoPointsOnly] = usePersistedState("antelopeDrawNew_showNoPointsOnly", false);
-  const [showHybridOnly, setShowHybridOnly] = usePersistedState("antelopeDrawNew_showHybridOnly", false);
+  const [showNoPointsOnly, setShowNoPointsOnly] = usePersistedState(`${statePrefix}_showNoPointsOnly`, false);
+  const [showHybridOnly, setShowHybridOnly] = usePersistedState(`${statePrefix}_showHybridOnly`, false);
   
   const [showHybridHelp, setShowHybridHelp] = useState(false);
   useEffect(() => {
     if (hunterClass === "A_NR" || hunterClass === "Y_NR") { setRfwFilter("none"); }
   }, [hunterClass]);
 
-  const [huntCodeFilter, setHuntCodeFilter, linkedHuntCode] = useLinkedHuntCodeFilter("antelopeDrawNew_huntCodeFilter", () => {
+  const [huntCodeFilter, setHuntCodeFilter, linkedHuntCode] = useLinkedHuntCodeFilter(`${statePrefix}_huntCodeFilter`, () => {
     setUnitSearch("");
     setSexFilter(["All"]);
     setSeasonWeapons(["Any"]);
@@ -104,18 +110,19 @@ export function AntelopeDrawTableNew() {
 
   useEffect(() => {
     const loadPreferencePoints = async () => {
-      if (!user || linkedHuntCode) return;
+      if (!user || (linkedHuntCode && !odds28)) return;
       try {
         const { data: profile, error } = await supabase.from("profiles").select("antelope_preference_points, state_residency").eq("id", user.id).maybeSingle();
         if (error) { console.error("Error loading antelope preference points:", error); return; }
         if (profile) {
           const points = profile.antelope_preference_points || 0;
+          if (odds28) setUserPreferencePoints(points);
           if (!pointsInitialized) {
             setUserPreferencePoints(points);
             setMaxPoints(points);
             setPointsInitialized(true);
           }
-          const sessionKey = `hunterClass_autoSet_antelopeNew_${user.id}`;
+          const sessionKey = `hunterClass_autoSet_${odds28 ? "antelope28" : "antelopeNew"}_${user.id}`;
           const alreadySet = sessionStorage.getItem(sessionKey);
           if (!alreadySet && !hunterClassManuallyChanged) {
             const residency = profile.state_residency || '';
@@ -127,7 +134,7 @@ export function AntelopeDrawTableNew() {
       } catch (error) { console.error("Error loading antelope preference points:", error); }
     };
     loadPreferencePoints();
-  }, [user, hunterClassManuallyChanged, pointsInitialized, linkedHuntCode]);
+  }, [user, hunterClassManuallyChanged, pointsInitialized, linkedHuntCode, odds28]);
 
   const huntCodeMap = useMemo(() => {
     const norm = (v: any) => String(v ?? "").replace(/\uFEFF/g, "").replace(/\u00A0/g, " ").trim().toUpperCase();
@@ -223,8 +230,12 @@ export function AntelopeDrawTableNew() {
   const sortedData = useMemo(() => {
     if (!sortColumn) return filteredData;
     return [...filteredData].sort((a: any, b: any) => {
-      const aVal = a[sortColumn];
-      const bVal = b[sortColumn];
+      const aVal = sortColumn === "Odds28" ? findOdds28(oddsIndex, a.Tag, hunterClass, userPreferencePoints) : a[sortColumn];
+      const bVal = sortColumn === "Odds28" ? findOdds28(oddsIndex, b.Tag, hunterClass, userPreferencePoints) : b[sortColumn];
+      if (sortColumn === "Odds28") {
+        if (aVal === undefined) return bVal === undefined ? 0 : 1;
+        if (bVal === undefined) return -1;
+      }
       const aNum = parseFloat(String(aVal ?? "").replace(/[,%$\s]/g, ""));
       const bNum = parseFloat(String(bVal ?? "").replace(/[,%$\s]/g, ""));
       if (!isNaN(aNum) && !isNaN(bNum)) return sortDirection === "asc" ? aNum - bNum : bNum - aNum;
@@ -234,7 +245,7 @@ export function AntelopeDrawTableNew() {
       if (aStr > bStr) return sortDirection === "asc" ? 1 : -1;
       return 0;
     });
-  }, [filteredData, sortColumn, sortDirection]);
+  }, [filteredData, sortColumn, sortDirection, oddsIndex, hunterClass, userPreferencePoints]);
 
   const paginatedData = useMemo(() => {
     const start = (currentPage - 1) * ROWS_PER_PAGE;
@@ -264,6 +275,7 @@ export function AntelopeDrawTableNew() {
     ? ["Tag", "List", "Valid GMUs", "Dates", "Quota", "Drawn_out_level23", "Chance_at_DOL23", "Drawn_out_level24", "Chance_at_DOL24", "Drawn_out_level25", "Chance_at_DOL25", "Drawn_out_level", "Chance_at_DOL", "slope", "Chance_with_First_choice", "Sex", "Weapon", "Percent Success", "Total Hunters", "Total_Acres", "Public_Acres", "Public_Percent", "Notes"]
     : ["Tag", "List", "Valid GMUs", "Dates", "Quota", "Drawn_out_level", "Chance_at_DOL", "Chance_with_First_choice", "Sex", "Weapon", "Percent Success", "Total Hunters", "Total_Acres", "Public_Acres", "Public_Percent", "Notes"]
   ).filter(c => showUnitStats || !UNIT_STAT_COLS.includes(c));
+  if (odds28) visibleColumns.splice(visibleColumns.indexOf("Chance_with_First_choice") + 1, 0, "Odds28");
 
   const headerLabels: Record<string, string> = {
     Tag: "Hunt Code",
@@ -279,6 +291,7 @@ export function AntelopeDrawTableNew() {
     Chance_at_DOL25: "Chance at DOL",
     Drawn_out_level: "Drawn Out Level",
     Chance_with_First_choice: "Chance with your preference points",
+    Odds28: "2028 odds with your preference points",
     Chance_at_DOL: "Chance at DOL",
     slope: "Three Year Trend",
     Sex: "Sex",
@@ -303,6 +316,7 @@ export function AntelopeDrawTableNew() {
     ? ['slope', 'Chance_with_First_choice', 'Sex', 'Weapon', 'Percent Success', 'Total Hunters', 'Total_Acres', 'Public_Acres', 'Public_Percent', 'Notes']
     : ['Chance_with_First_choice', 'Sex', 'Weapon', 'Percent Success', 'Total Hunters', 'Total_Acres', 'Public_Acres', 'Public_Percent', 'Notes']
   ).filter(c => showUnitStats || !UNIT_STAT_COLS.includes(c));
+  if (odds28) nonGroupedColumnsAfter.splice(nonGroupedColumnsAfter.indexOf("Chance_with_First_choice") + 1, 0, "Odds28");
 
   const helpText: Record<string, string> = {
     Tag: "This is the hunt code that you would enter when applying for this license. Click on the hyperlink to take you to the detailed draw stats about this code from the CPW. Click the dropdown arrow to show the harvest statistics for all units that can be hunted with this tag.",
@@ -318,6 +332,7 @@ export function AntelopeDrawTableNew() {
     Chance_at_DOL: "Odds of drawing with the Drawn Out Level points in 2026.",
     slope: "Trend of points required over the last three draws. Green down = easier, Red up = harder.",
     Chance_with_First_choice: "Your odds of drawing with your preference points if this were your first choice in the 2026 draw.",
+    Odds28: "Total_Odds from Ant_28_Odds.csv, matched by hunt code, adult residency class, and your profile preference points. A dash means no matching odds are available.",
   };
 
   const renderTrendArrow = (value: any) => {
@@ -396,10 +411,12 @@ export function AntelopeDrawTableNew() {
         <RadioGroup value={hunterClass} onValueChange={(value) => { setHunterClass(value); setHunterClassManuallyChanged(true); }}>
           <div className="flex items-center space-x-2"><RadioGroupItem value="A_R" id="antelopeNew-class-ar" /><Label htmlFor="antelopeNew-class-ar">Resident Adult</Label></div>
           <div className="flex items-center space-x-2"><RadioGroupItem value="A_NR" id="antelopeNew-class-anr" /><Label htmlFor="antelopeNew-class-anr">Non-Resident Adult</Label></div>
+          {!odds28 && <>
           <div className="flex items-center space-x-2"><RadioGroupItem value="Y_R" id="antelopeNew-class-yr" /><Label htmlFor="antelopeNew-class-yr">Resident Youth</Label></div>
           <div className="flex items-center space-x-2"><RadioGroupItem value="Y_NR" id="antelopeNew-class-ynr" /><Label htmlFor="antelopeNew-class-ynr">Non-Resident Youth</Label></div>
           <div className="flex items-center space-x-2"><RadioGroupItem value="L_U" id="antelopeNew-class-lu" /><Label htmlFor="antelopeNew-class-lu">Landowner Unrestricted</Label></div>
           <div className="flex items-center space-x-2"><RadioGroupItem value="L_R" id="antelopeNew-class-lr" /><Label htmlFor="antelopeNew-class-lr">Landowner Restricted</Label></div>
+          </>}
         </RadioGroup>
       </div>
 
@@ -530,6 +547,9 @@ export function AntelopeDrawTableNew() {
       </div>
 
       <div className="overflow-auto flex-1">
+        {odds28 && !user && <p className="mb-3 text-sm"><Link to="/auth" className="text-primary underline">Sign in to view 2028 odds.</Link> Existing draw statistics remain available below.</p>}
+        {odds28 && user && oddsQuery.isPending && <p role="status" className="mb-3 text-sm">Loading 2028 odds...</p>}
+        {odds28 && user && oddsQuery.isError && <div role="alert" className="mb-3 text-sm text-destructive">{oddsQuery.error.message} <Button variant="outline" size="sm" onClick={() => oddsQuery.refetch()}>Retry 2028 odds</Button></div>}
         <table className="w-full border-collapse bg-card">
           <thead className="sticky top-0 gradient-primary z-10">
             <tr>
@@ -630,6 +650,8 @@ export function AntelopeDrawTableNew() {
                   </td>
                   {visibleColumns.map(col => {
                     let cellValue = row[col] || "";
+                    if (col === "Odds28") cellValue = user && !oddsQuery.isPending && !oddsQuery.isError
+                      ? formatOdds28(findOdds28(oddsIndex, row.Tag, hunterClass, userPreferencePoints)) : "—";
                     if (col === "Chance_with_First_choice") {
                       const dolStr = String(row.Drawn_out_level || "").trim();
                       const isLeftoverOrChoice = dolStr === "Leftover" || dolStr.startsWith("Choice");

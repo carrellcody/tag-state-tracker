@@ -1,4 +1,5 @@
 # Current tasks
+- Completed: /antelope-draw28 replica with adult-only residency filters and exact Tag/Class/profile-point-matched 2028 percentage odds; 14 tests passed and live uploaded odds verified for both residency classes. Original page unchanged.
 - Completed: disabled card-checkout phone collection and Link enrollment; verified both are absent in the live inline Stripe form without submitting payment; 22 tests pass.
 - Completed: on-site unsubscribe confirmation replaces the Stripe portal; inline payment form built on /subscription (19 tests and build pass; not exercised with a real signed-in payment).
 - Completed: owner supplied the Stripe publishable key, enabling inline checkout; real payment remains untested.
