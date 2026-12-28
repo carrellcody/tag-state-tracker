@@ -18,9 +18,10 @@ import { usePersistedState } from "@/hooks/usePersistedState";
 import { HuntCodeSearchFilter } from "./HuntCodeSearchFilter";
 import { DolYearChart } from "./DolYearChart";
 import { SuccessRateYearChart } from "./SuccessRateYearChart";
+import { DrawOdds28Table } from "./DrawOdds28Table";
 import { useLinkedHuntCodeFilter } from "@/hooks/useLinkedHuntCodeFilter";
 import { useDrawOdds28 } from "@/hooks/useDrawOdds28";
-import { indexOdds28, findOdds28, formatOdds28 } from "@/lib/drawOdds28";
+import { indexOdds28, findOdds28, formatOdds28, getOdds28Rows } from "@/lib/drawOdds28";
 import { Link } from "react-router-dom";
 const ROWS_PER_PAGE = 50;
 
@@ -65,6 +66,7 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
   const [minPoints, setMinPoints] = usePersistedState(`${statePrefix}_minPoints`, 0);
   const [maxPoints, setMaxPoints] = usePersistedState(`${statePrefix}_maxPoints`, 32);
   const [minSuccessRate, setMinSuccessRate] = usePersistedState(`${statePrefix}_minSuccessRate`, 0);
+  const [minDrawChance, setMinDrawChance] = usePersistedState(`${statePrefix}_minDrawChance`, 0);
   const [userPreferencePoints, setUserPreferencePoints] = usePersistedState(`${statePrefix}_userPreferencePoints`, 0);
   const [pointsInitialized, setPointsInitialized] = usePersistedState(`${statePrefix}_pointsInitialized`, false);
   const [showNoApplicants, setShowNoApplicants] = usePersistedState(`${statePrefix}_showNoApplicants`, "no");
@@ -91,6 +93,7 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
     setMinPoints(0);
     setMaxPoints(32);
     setMinSuccessRate(0);
+    setMinDrawChance(0);
     setShowNoApplicants("no");
     setListFilter(["Any"]);
     setShowFavoritesOnly(false);
@@ -106,7 +109,7 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [unitSearch, huntCodeFilter, sexFilter, seasonWeapons, hunterClass, ploFilter, rfwFilter, minPoints, maxPoints, showNoApplicants, listFilter, showFavoritesOnly, showPreviousYears, showNoPointsOnly, showHybridOnly, minSuccessRate]);
+  }, [unitSearch, huntCodeFilter, sexFilter, seasonWeapons, hunterClass, ploFilter, rfwFilter, minPoints, maxPoints, showNoApplicants, listFilter, showFavoritesOnly, showPreviousYears, showNoPointsOnly, showHybridOnly, minSuccessRate, minDrawChance, userPreferencePoints]);
 
   useEffect(() => {
     const loadPreferencePoints = async () => {
@@ -116,10 +119,9 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
         if (error) { console.error("Error loading antelope preference points:", error); return; }
         if (profile) {
           const points = profile.antelope_preference_points || 0;
-          if (odds28) setUserPreferencePoints(points);
           if (!pointsInitialized) {
             setUserPreferencePoints(points);
-            setMaxPoints(points);
+            if (!odds28) setMaxPoints(points);
             setPointsInitialized(true);
           }
           const sessionKey = `hunterClass_autoSet_${odds28 ? "antelope28" : "antelopeNew"}_${user.id}`;
@@ -207,11 +209,15 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
       if (ploFilter === "none" && row.PLO === "Yes") return false;
       if (rfwFilter === "only" && row.RFW !== "Yes") return false;
       if (rfwFilter === "none" && row.RFW === "Yes") return false;
-      if (!showHybridOnly && !showNoPointsOnly) {
+      if (!odds28 && !showHybridOnly && !showNoPointsOnly) {
         const dolStr = String(row.Drawn_out_level || "").trim();
         const isLeftoverOrChoice = dolStr === "Leftover" || dolStr.startsWith("Choice");
         const dol = isLeftoverOrChoice ? 0 : parseFloat(dolStr || "0");
         if (isNaN(dol) || dol < minPoints || dol > maxPoints) return false;
+      }
+      if (odds28 && minDrawChance > 0) {
+        const odds = findOdds28(oddsIndex, row.Tag, hunterClass, userPreferencePoints);
+        if (odds === undefined || odds * 100 < minDrawChance) return false;
       }
       if (minSuccessRate > 0) {
         const ps = parseFloat(String(row["Percent Success"] ?? ""));
@@ -225,7 +231,7 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
       }
       return true;
     });
-  }, [data, unitSearch, huntCodeFilter, sexFilter, seasonWeapons, hunterClass, ploFilter, rfwFilter, minPoints, maxPoints, showNoApplicants, listFilter, showFavoritesOnly, favorites, showNoPointsOnly, showHybridOnly, minSuccessRate]);
+  }, [data, unitSearch, huntCodeFilter, sexFilter, seasonWeapons, hunterClass, ploFilter, rfwFilter, minPoints, maxPoints, showNoApplicants, listFilter, showFavoritesOnly, favorites, showNoPointsOnly, showHybridOnly, minSuccessRate, odds28, oddsIndex, userPreferencePoints, minDrawChance]);
 
   const sortedData = useMemo(() => {
     if (!sortColumn) return filteredData;
@@ -332,7 +338,7 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
     Chance_at_DOL: "Odds of drawing with the Drawn Out Level points in 2026.",
     slope: "Trend of points required over the last three draws. Green down = easier, Red up = harder.",
     Chance_with_First_choice: "Your odds of drawing with your preference points if this were your first choice in the 2026 draw.",
-    Odds28: "Total_Odds from Ant_28_Odds.csv, matched by hunt code, adult residency class, and your profile preference points. A dash means no matching odds are available.",
+    Odds28: "Total_Odds from Ant_28_Odds.csv, matched by hunt code, adult residency class, and your selected preference points. If your points exceed the highest ppApplicant value for that hunt code and class, the odds are 100%. A dash means no matching odds are available.",
   };
 
   const renderTrendArrow = (value: any) => {
@@ -384,13 +390,28 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
 
 
       <div className="space-y-2">
-        <Label>Your Pronghorn Preference Points</Label>
-        <div className="flex items-center gap-2">
+        <Label htmlFor={odds28 ? "antelope28-user-points" : undefined}>Your Pronghorn Preference Points</Label>
+        {odds28 ? <>
+          <Input
+            id="antelope28-user-points"
+            type="number"
+            min="0"
+            step="1"
+            className="w-28"
+            value={userPreferencePoints}
+            onChange={e => {
+              const next = e.target.value === "" ? 0 : Number(e.target.value);
+              setUserPreferencePoints(Number.isFinite(next) ? Math.max(0, Math.floor(next)) : 0);
+            }}
+          />
+          <p className="text-xs text-muted-foreground">Loaded from your profile. Adjust it to compare odds.</p>
+        </> : <div className="flex items-center gap-2">
           <span className="text-lg font-semibold">{userPreferencePoints}</span>
           <span className="text-xs text-muted-foreground">(Set in your profile)</span>
-        </div>
+        </div>}
       </div>
 
+      {!odds28 && <>
       <div className={`space-y-2 ${showNoPointsOnly || showHybridOnly ? 'opacity-50' : ''}`}>
         <Label>Minimum Preference Points: {minPoints}</Label>
         <input type="range" min="0" max="32" value={minPoints} onChange={e => setMinPoints(Number(e.target.value))} className="w-full" disabled={showNoPointsOnly || showHybridOnly} />
@@ -400,6 +421,12 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
         <Label>Maximum Preference Points: {maxPoints}</Label>
         <input type="range" min="0" max="32" value={maxPoints} onChange={e => setMaxPoints(Number(e.target.value))} className="w-full" disabled={showNoPointsOnly || showHybridOnly} />
       </div>
+      </>}
+
+      {odds28 && <div className="space-y-2">
+        <Label htmlFor="antelope28-min-draw-chance">Minimum chance to draw with {userPreferencePoints} preference points: {minDrawChance}%</Label>
+        <input id="antelope28-min-draw-chance" type="range" min="0" max="100" value={minDrawChance} onChange={e => setMinDrawChance(Number(e.target.value))} className="w-full" />
+      </div>}
 
       <div className="space-y-2">
         <Label>Minimum success rate: {minSuccessRate}%</Label>
@@ -515,6 +542,7 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
       <Button variant="outline" className="w-full" onClick={() => {
         setUnitSearch(""); setSexFilter(["All"]); setSeasonWeapons(["Any"]); setHunterClass("A_R");
         setPloFilter("all"); setRfwFilter("all"); setMinPoints(0); setMaxPoints(32);
+        setMinDrawChance(0);
         setShowNoApplicants("no"); setListFilter(["Any"]);
       }}>Clear Filters</Button>
 
@@ -642,6 +670,7 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
               const validGmus = String(row["Valid GMUs"] || "").split(",").map(u => u.trim()).filter(Boolean);
               // Find matching subtable rows
               const matchingSubtableRows = validGmus.map(gmu => subtableByUnit[gmu]).filter(Boolean);
+              const matchingOdds28Rows = odds28 ? getOdds28Rows(oddsIndex, row.Tag, hunterClass) : [];
 
               return <Fragment key={idx}>
                 <tr className="group hover:bg-accent cursor-pointer" onClick={() => toggleRow(idx)}>
@@ -677,17 +706,18 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
                     </td>;
                   })}
                 </tr>
-                {isExpanded && matchingSubtableRows.length > 0 && <tr>
+                {isExpanded && (matchingSubtableRows.length > 0 || matchingOdds28Rows.length > 0) && <tr>
                   <td colSpan={visibleColumns.length + 1} className="border border-border p-4 bg-primary-foreground text-popover-foreground">
+                    {matchingSubtableRows.length > 0 && <>
                     <table className="w-full text-sm">
-                      <thead>
-                        <tr className="bg-secondary">
-                          <th className="border p-1 bg-accent">Unit</th>
-                          <th className="border p-1 bg-accent">Acres</th>
-                          <th className="border p-1 bg-accent">Public Acres</th>
-                          <th className="border p-1 bg-accent">DAU</th>
-                          <th className="border p-1 bg-accent w-24">DAU Population Estimate</th>
-                          <th className="border p-1 bg-accent w-24">DAU Buck:Doe ratio</th>
+                      <thead className="gradient-primary">
+                        <tr>
+                          <th className="border p-1 text-primary-foreground">Unit</th>
+                          <th className="border p-1 text-primary-foreground">Acres</th>
+                          <th className="border p-1 text-primary-foreground">Public Acres</th>
+                          <th className="border p-1 text-primary-foreground">DAU</th>
+                          <th className="border p-1 text-primary-foreground w-24">DAU Population Estimate</th>
+                          <th className="border p-1 text-primary-foreground w-24">DAU Buck:Doe ratio</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -710,6 +740,8 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
                       <DolYearChart row={row} />
                       <SuccessRateYearChart row={row} />
                     </div>
+                    </>}
+                    {odds28 && <DrawOdds28Table rows={matchingOdds28Rows} />}
                   </td>
                 </tr>}
               </Fragment>;

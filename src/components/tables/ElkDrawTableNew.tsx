@@ -1132,14 +1132,14 @@ export function ElkDrawTableNew() {
                           className="border border-border p-4 bg-primary-foreground text-popover-foreground"
                         >
                           <table className="w-full text-sm">
-                            <thead>
-                              <tr className="bg-secondary">
-                                <th className="border p-1 bg-accent">Unit</th>
-                                <th className="border p-1 bg-accent">Acres</th>
-                                <th className="border p-1 bg-accent">Public Acres</th>
-                                <th className="border p-1 bg-accent">DAU</th>
-                                <th className="border p-1 bg-accent w-24">DAU Population Estimate</th>
-                                <th className="border p-1 bg-accent w-24">DAU Bull:Cow ratio</th>
+                            <thead className="gradient-primary">
+                              <tr>
+                                <th className="border p-1 text-primary-foreground">Unit</th>
+                                <th className="border p-1 text-primary-foreground">Acres</th>
+                                <th className="border p-1 text-primary-foreground">Public Acres</th>
+                                <th className="border p-1 text-primary-foreground">DAU</th>
+                                <th className="border p-1 text-primary-foreground w-24">DAU Population Estimate</th>
+                                <th className="border p-1 text-primary-foreground w-24">DAU Bull:Cow ratio</th>
                               </tr>
                             </thead>
                             <tbody>

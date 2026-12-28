@@ -19,8 +19,9 @@ beforeEach(() => {
   sessionStorage.clear();
   useAuth.mockReturnValue({ user: { id: "test-hunter" } });
   useDrawOdds28.mockReturnValue({ data: [
-    { Tag: "AE006W1R", Class: "Adult_Res", ppApplicant: "2", Total_Odds: "0.375" },
-    { Tag: "AE006W1R", Class: "Adult_NR", ppApplicant: "2", Total_Odds: "0.125" },
+    { Tag: "AE006W1R", Class: "Adult_Res", ppApplicant: "2", Total_Odds: "0.375", PP_Odds: "0.2", Bonus_Odds: "0.1" },
+    { Tag: "AE006W1R", Class: "Adult_Res", ppApplicant: "3", Total_Odds: "0.9", PP_Odds: "0.7", Bonus_Odds: "0.15" },
+    { Tag: "AE006W1R", Class: "Adult_NR", ppApplicant: "2", Total_Odds: "0.125", PP_Odds: "0.1", Bonus_Odds: "0.05" },
   ], isPending: false, isError: false });
 });
 afterEach(cleanup);
@@ -50,5 +51,38 @@ describe("Pronghorn 2028 page", () => {
     show(<AntelopeDraw28 />);
     expect(await screen.findByText("—")).toBeInTheDocument();
     expect(screen.queryByText("37.5%")).not.toBeInTheDocument();
+  });
+  it("lets the hunter edit points, caps odds above the CSV maximum, and filters by chance", async () => {
+    show(<AntelopeDraw28 />);
+    const points = await screen.findByRole("spinbutton", { name: "Your Pronghorn Preference Points" });
+    expect(points).toHaveValue(2);
+    expect(screen.queryByText("Minimum Preference Points: 0")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Maximum Preference Points:/)).not.toBeInTheDocument();
+
+    fireEvent.change(points, { target: { value: "3" } });
+    expect(await screen.findByText("90%")).toBeInTheDocument();
+    const chance = screen.getByLabelText("Minimum chance to draw with 3 preference points: 0%");
+    fireEvent.change(chance, { target: { value: "95" } });
+    expect(await screen.findByText("0 tags match")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Minimum chance to draw with 3 preference points: 95%"), { target: { value: "90" } });
+    expect(await screen.findByText("90%")).toBeInTheDocument();
+
+    fireEvent.change(points, { target: { value: "4" } });
+    expect(await screen.findAllByText("100%")).toHaveLength(2);
+    expect(screen.getByLabelText("Minimum chance to draw with 4 preference points: 90%")).toBeInTheDocument();
+  });
+  it("shows preference, bonus, and total odds under the expanded tag", async () => {
+    show(<AntelopeDraw28 />);
+    const huntCode = await screen.findByText("AE006W1R");
+    fireEvent.click(huntCode.closest("tr")!);
+    expect(await screen.findByText("2028 Draw Odds by Preference Points")).toBeInTheDocument();
+    expect(screen.getByText("Preference points")).toBeInTheDocument();
+    expect(screen.getByText("Odds to draw with preference points")).toBeInTheDocument();
+    expect(screen.getByText("Odds to draw in bonus point draw")).toBeInTheDocument();
+    expect(screen.getByText("Total odds to draw")).toBeInTheDocument();
+    expect(screen.getByText("20%")).toBeInTheDocument();
+    expect(screen.getByText("10%")).toBeInTheDocument();
+    expect(screen.getByText("70%")).toBeInTheDocument();
+    expect(screen.getByText("15%")).toBeInTheDocument();
   });
 });

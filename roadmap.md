@@ -1,4 +1,6 @@
 # Current tasks
+- Completed: /antelope-draw28 now has editable profile-initialized preference points, a minimum 2028 chance slider, 100% odds above each Tag/Class maximum, and expanded per-point odds details; 43 tests pass and live uploaded CSV checks passed.
+- Completed: update sub-table headers in every expandable draw view to the same lighter green as the main table header.
 - Completed: /antelope-draw28 replica with adult-only residency filters and exact Tag/Class/profile-point-matched 2028 percentage odds; 14 tests passed and live uploaded odds verified for both residency classes. Original page unchanged.
 - Completed: disabled card-checkout phone collection and Link enrollment; verified both are absent in the live inline Stripe form without submitting payment; 22 tests pass.
 - Completed: on-site unsubscribe confirmation replaces the Stripe portal; inline payment form built on /subscription (19 tests and build pass; not exercised with a real signed-in payment).

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { parseOdds28, indexOdds28, findOdds28, formatOdds28 } from "./drawOdds28";
+import { parseOdds28, indexOdds28, findOdds28, formatOdds28, formatOdds28Value, getOdds28Rows } from "./drawOdds28";
 
-const rows = parseOdds28(`Tag,Class,ppApplicant,Total_Odds
-AE006W1R,Adult_Res,2,0.375
-AE006W1R,Adult_NR,2,0.125
-AE006W1R,Adult_Res,3,0.9
-AM010O1R,Adult_Res,2,1
-AE006W1R,Adult_Res,0,0`);
+const rows = parseOdds28(`Tag,Class,ppApplicant,Total_Odds,PP_Odds,Bonus_Odds
+AE006W1R,Adult_Res,2,0.375,0.2,0.1
+AE006W1R,Adult_NR,2,0.125,0.1,0.05
+AE006W1R,Adult_Res,3,0.9,0.7,0.15
+AM010O1R,Adult_Res,2,1,0.8,0.2
+AE006W1R,Adult_Res,0,0,0,0`);
 const index = indexOdds28(rows);
 
 describe("2028 odds matching", () => {
@@ -26,6 +26,17 @@ describe("2028 odds matching", () => {
     expect(findOdds28(index, "AE006W1R", "A_R", 1)).toBeUndefined();
     expect(findOdds28(index, "AE006W1R", "A_R", 0)).toBe(0);
   });
+  it("returns 100% only when points exceed the highest value for the same tag and class", () => {
+    expect(findOdds28(index, "AE006W1R", "A_R", 4)).toBe(1);
+    expect(findOdds28(index, "AE006W1R", "A_R", 3)).toBe(0.9);
+    expect(findOdds28(index, "AE006W1R", "A_NR", 4)).toBe(1);
+    expect(findOdds28(index, "AM010O1R", "A_NR", 99)).toBeUndefined();
+  });
+  it("returns the tag and class detail rows sorted by preference points", () => {
+    expect(getOdds28Rows(index, "AE006W1R", "A_R").map(row => row.ppApplicant)).toEqual(["0", "2", "3"]);
+    expect(getOdds28Rows(index, "AE006W1R", "A_NR")).toHaveLength(1);
+    expect(getOdds28Rows(index, "UNKNOWN", "A_R")).toEqual([]);
+  });
   it("does not substitute adult odds for youth or landowners", () => {
     expect(findOdds28(index, "AE006W1R", "Y_R", 2)).toBeUndefined();
     expect(findOdds28(index, "AE006W1R", "L_U", 2)).toBeUndefined();
@@ -35,6 +46,8 @@ describe("2028 odds matching", () => {
     expect(formatOdds28(0)).toBe("0%");
     expect(formatOdds28(1)).toBe("100%");
     expect(formatOdds28(undefined)).toBe("—");
+    expect(formatOdds28Value("0.2")).toBe("20%");
+    expect(formatOdds28Value("")).toBe("—");
   });
   it("normalizes headers, whitespace, and hunt code casing", () => {
     const parsed = parseOdds28('\uFEFFTag , Class, ppApplicant, Total_Odds\u00A0\n ae006w1r , Adult_Res , 2.0 , 0.375 ');
@@ -47,6 +60,6 @@ A,Adult_Res,2,
 B,Adult_Res,,0.5
 C,Adult_Res,2,no
 D,Adult_Res,2,50`);
-    expect(indexOdds28(invalid).size).toBe(0);
+    expect(indexOdds28(invalid).byPoints.size).toBe(0);
   });
 });

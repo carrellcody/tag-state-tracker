@@ -817,15 +817,15 @@ export function DeerDrawTable() {
                       {isExpanded && harvestUnits.length > 0 && <tr>
                           <td colSpan={visibleColumns.length} className="border border-border p-4 bg-primary-foreground text-popover-foreground">
                             <table className="w-full text-sm">
-                              <thead>
-                                <tr className="bg-secondary">
-                                  <th className="border p-1 bg-accent">Unit</th>
-                                  <th className="border p-1 bg-accent">Harvest Category</th>
-                                  <th className="border p-1 bg-accent">Bucks</th>
-                                  <th className="border p-1 bg-accent">Antlerless</th>
-                                  <th className="border p-1 bg-accent">Total Hunters</th>
-                                  <th className="border p-1 bg-accent">Success %</th>
-                                  <th className="border p-1 bg-accent">Public %</th>
+                              <thead className="gradient-primary">
+                                <tr>
+                                  <th className="border p-1 text-primary-foreground">Unit</th>
+                                  <th className="border p-1 text-primary-foreground">Harvest Category</th>
+                                  <th className="border p-1 text-primary-foreground">Bucks</th>
+                                  <th className="border p-1 text-primary-foreground">Antlerless</th>
+                                  <th className="border p-1 text-primary-foreground">Total Hunters</th>
+                                  <th className="border p-1 text-primary-foreground">Success %</th>
+                                  <th className="border p-1 text-primary-foreground">Public %</th>
                                 </tr>
                               </thead>
                               <tbody>

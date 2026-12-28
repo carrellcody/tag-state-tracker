@@ -91,18 +91,18 @@ export function UnitTagSubtable({ tagsCsv, fullData }: UnitTagSubtableProps) {
 
   return (
     <table className="w-full text-sm">
-      <thead>
+      <thead className="gradient-primary">
         <tr>
-          <th colSpan={statsColumns.length} className="border p-1 bg-accent text-center">
+          <th colSpan={statsColumns.length} className="border p-1 text-primary-foreground text-center">
             2025 draw and harvest stats
           </th>
-          <th rowSpan={2} className="border p-1 bg-accent text-left align-bottom">
+          <th rowSpan={2} className="border p-1 text-primary-foreground text-left align-bottom">
             {subLabels["Dates"]}
           </th>
         </tr>
         <tr>
           {statsColumns.map((c) => (
-            <th key={c} className="border p-1 bg-accent text-left">
+            <th key={c} className="border p-1 text-primary-foreground text-left">
               {subLabels[c]}
             </th>
           ))}

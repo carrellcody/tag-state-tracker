@@ -828,15 +828,15 @@ export function AntelopeDrawTable() {
                       <tr>
                         <td colSpan={visibleColumns.length} className="border border-border p-4 bg-card">
                           <table className="w-full text-sm">
-                            <thead>
-                              <tr className="bg-accent/50">
-                                <th className="border p-1">Unit</th>
-                                <th className="border p-1">Harvest Category</th>
-                                <th className="border p-1">Bucks</th>
-                                <th className="border p-1">Antlerless</th>
-                                <th className="border p-1">Total Hunters</th>
-                                <th className="border p-1">Success %</th>
-                                <th className="border p-1">Public %</th>
+                            <thead className="gradient-primary">
+                              <tr>
+                                <th className="border p-1 text-primary-foreground">Unit</th>
+                                <th className="border p-1 text-primary-foreground">Harvest Category</th>
+                                <th className="border p-1 text-primary-foreground">Bucks</th>
+                                <th className="border p-1 text-primary-foreground">Antlerless</th>
+                                <th className="border p-1 text-primary-foreground">Total Hunters</th>
+                                <th className="border p-1 text-primary-foreground">Success %</th>
+                                <th className="border p-1 text-primary-foreground">Public %</th>
                               </tr>
                             </thead>
                             <tbody>
