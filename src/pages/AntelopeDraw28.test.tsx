@@ -71,6 +71,22 @@ describe("Pronghorn 2028 page", () => {
     expect(await screen.findAllByText("100%")).toHaveLength(2);
     expect(screen.getByLabelText("Minimum chance to draw with 4 preference points: 90%")).toBeInTheDocument();
   });
+  it("drops the 2026 drawn-out-level columns and labels the chance column with its year", async () => {
+    show(<AntelopeDraw28 />);
+    expect(await screen.findByText("2026 Chance with your preference points")).toBeInTheDocument();
+    expect(screen.queryByText("Chance with your preference points")).not.toBeInTheDocument();
+    expect(screen.queryByText("Drawn Out Level")).not.toBeInTheDocument();
+    expect(screen.queryByText("Chance at DOL")).not.toBeInTheDocument();
+    expect(screen.queryByText("2026")).not.toBeInTheDocument();
+  });
+  it("keeps the 2026 drawn-out-level columns and plain chance header on the original page", async () => {
+    show(<AntelopeDrawNew />);
+    expect(await screen.findByText("Chance with your preference points")).toBeInTheDocument();
+    expect(screen.queryByText("2026 Chance with your preference points")).not.toBeInTheDocument();
+    expect(screen.getByText("Drawn Out Level")).toBeInTheDocument();
+    expect(screen.getByText("Chance at DOL")).toBeInTheDocument();
+    expect(screen.getByText("2026")).toBeInTheDocument();
+  });
   it("shows preference, bonus, and total odds under the expanded tag", async () => {
     show(<AntelopeDraw28 />);
     const huntCode = await screen.findByText("AE006W1R");

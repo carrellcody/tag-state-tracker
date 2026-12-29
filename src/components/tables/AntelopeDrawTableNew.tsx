@@ -281,7 +281,13 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
     ? ["Tag", "List", "Valid GMUs", "Dates", "Quota", "Drawn_out_level23", "Chance_at_DOL23", "Drawn_out_level24", "Chance_at_DOL24", "Drawn_out_level25", "Chance_at_DOL25", "Drawn_out_level", "Chance_at_DOL", "slope", "Chance_with_First_choice", "Sex", "Weapon", "Percent Success", "Total Hunters", "Total_Acres", "Public_Acres", "Public_Percent", "Notes"]
     : ["Tag", "List", "Valid GMUs", "Dates", "Quota", "Drawn_out_level", "Chance_at_DOL", "Chance_with_First_choice", "Sex", "Weapon", "Percent Success", "Total Hunters", "Total_Acres", "Public_Acres", "Public_Percent", "Notes"]
   ).filter(c => showUnitStats || !UNIT_STAT_COLS.includes(c));
-  if (odds28) visibleColumns.splice(visibleColumns.indexOf("Chance_with_First_choice") + 1, 0, "Odds28");
+  if (odds28) {
+    ["Drawn_out_level", "Chance_at_DOL"].forEach(col => {
+      const i = visibleColumns.indexOf(col);
+      if (i >= 0) visibleColumns.splice(i, 1);
+    });
+    visibleColumns.splice(visibleColumns.indexOf("Chance_with_First_choice") + 1, 0, "Odds28");
+  }
 
   const headerLabels: Record<string, string> = {
     Tag: "Hunt Code",
@@ -296,7 +302,7 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
     Drawn_out_level25: "Drawn Out Level",
     Chance_at_DOL25: "Chance at DOL",
     Drawn_out_level: "Drawn Out Level",
-    Chance_with_First_choice: "Chance with your preference points",
+    Chance_with_First_choice: odds28 ? "2026 Chance with your preference points" : "Chance with your preference points",
     Odds28: "2028 odds with your preference points",
     Chance_at_DOL: "Chance at DOL",
     slope: "Three Year Trend",
@@ -599,7 +605,7 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
                   <th colSpan={2} className="border border-border p-2 text-center text-primary-foreground font-bold">2025</th>
                 </>
               )}
-              <th colSpan={2} className="border border-border p-2 text-center text-primary-foreground font-bold">2026</th>
+              {!odds28 && <th colSpan={2} className="border border-border p-2 text-center text-primary-foreground font-bold">2026</th>}
               {nonGroupedColumnsAfter.map(col => (
                 <th key={col} rowSpan={2} className="border border-border p-2 text-left text-primary-foreground relative" style={col === "Notes" ? { width: "100px", minWidth: "100px", maxWidth: "100px", whiteSpace: "normal", wordBreak: "break-word", overflowWrap: "break-word" } : undefined}>
                   <div className="flex items-center gap-1">
@@ -646,7 +652,7 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
                   ))}
                 </>
               )}
-              {yearGroupedColumns['2026'].map(col => (
+              {!odds28 && yearGroupedColumns['2026'].map(col => (
                 <th key={col} className="border border-border p-2 text-left text-primary-foreground relative">
                   <div className="flex items-center gap-1">
                     <div className="cursor-pointer flex items-center gap-1" onClick={() => handleSort(col)}>

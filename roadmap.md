@@ -1,4 +1,5 @@
 # Current tasks
+- Completed: /antelope-draw28 hides the two columns under the shared "2026" header and renames the chance column to "2026 Chance with your preference points"; /antelope-draw unchanged. 7 page tests pass and live header checks on both pages confirmed.
 - Completed: /antelope-draw28 now has editable profile-initialized preference points, a minimum 2028 chance slider, 100% odds above each Tag/Class maximum, and expanded per-point odds details; 43 tests pass and live uploaded CSV checks passed.
 - Completed: update sub-table headers in every expandable draw view to the same lighter green as the main table header.
 - Completed: /antelope-draw28 replica with adult-only residency filters and exact Tag/Class/profile-point-matched 2028 percentage odds; 14 tests passed and live uploaded odds verified for both residency classes. Original page unchanged.
