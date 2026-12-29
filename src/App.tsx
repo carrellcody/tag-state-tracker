@@ -33,6 +33,8 @@ import ElkUnits from "./pages/ElkUnits";
 import ElkLeftovers from "./pages/ElkLeftovers";
 import AntelopeDrawNew from "./pages/AntelopeDrawNew";
 import AntelopeDraw28 from "./pages/AntelopeDraw28";
+import DeerDraw28 from "./pages/DeerDraw28";
+import ElkDraw28 from "./pages/ElkDraw28";
 import OTCAntelopeNew from "./pages/OTCAntelopeNew";
 import AntelopeUnits from "./pages/AntelopeUnits";
 import AntelopeLeftovers from "./pages/AntelopeLeftovers";
@@ -81,10 +83,12 @@ const App = () => (
               <Route path="/otc-antelope-old" element={<OTCAntelope />} />
               <Route path="/otc-deer-old" element={<OTCDeer />} />
               <Route path="/deer-draw" element={<DeerDrawNew />} />
+              <Route path="/deer-draw28" element={<DeerDraw28 />} />
               <Route path="/otc-deer" element={<OTCDeerNew />} />
               <Route path="/Deer-Units" element={<DeerUnits />} />
               <Route path="/Deer-Leftovers" element={<DeerLeftovers />} />
               <Route path="/elk-draw" element={<ElkDrawNew />} />
+              <Route path="/elk-draw28" element={<ElkDraw28 />} />
               <Route path="/otc-elk" element={<OTCElkNew />} />
               <Route path="/Elk-Units" element={<ElkUnits />} />
               <Route path="/Elk-Leftovers" element={<ElkLeftovers />} />

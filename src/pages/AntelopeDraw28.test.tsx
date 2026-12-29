@@ -44,7 +44,7 @@ describe("Pronghorn 2028 page", () => {
     expect(await screen.findByText("2", { selector: "span.text-lg" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Resident Youth" })).toBeInTheDocument();
     expect(screen.queryByText("2028 odds with your preference points")).not.toBeInTheDocument();
-    expect(useDrawOdds28).toHaveBeenCalledWith(false, "test-hunter");
+    expect(useDrawOdds28).toHaveBeenCalledWith(false, "test-hunter", "Ant_28_Odds.csv");
   });
   it("shows missing odds as a dash instead of falling back to historical chances", async () => {
     useDrawOdds28.mockReturnValue({ data: [], isPending: false, isError: false });

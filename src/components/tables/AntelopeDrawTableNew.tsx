@@ -23,6 +23,7 @@ import { useLinkedHuntCodeFilter } from "@/hooks/useLinkedHuntCodeFilter";
 import { useDrawOdds28 } from "@/hooks/useDrawOdds28";
 import { indexOdds28, findOdds28, formatOdds28, getOdds28Rows, historicalChance28 } from "@/lib/drawOdds28";
 import { Link } from "react-router-dom";
+import { DRAW_SPECIES, type DrawSpecies } from "@/lib/drawSpecies";
 const ROWS_PER_PAGE = 50;
 
 function normalizeCsvKey(key: string) {
@@ -41,15 +42,16 @@ function isHybridEligible(row: any) {
   return getHybridCellValue(row) === 'Hybrid';
 }
 
-export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
-  const { data, loading, error } = useCsvData(`/data/Fullant26Final.csv?v=${CSV_VERSION}`);
-  const { data: subtableData } = useCsvData(`/data/AntDraw25Subtable.csv?v=${CSV_VERSION}`);
-  const { data: codePages } = useCsvData(`/data/ant26code_pages.csv?v=${CSV_VERSION}`);
-  const { favorites, toggleFavorite, clearAllFavorites } = useFavorites("antelope_draw_new");
+export function AntelopeDrawTableNew({ odds28 = false, species = "antelope" }: { odds28?: boolean; species?: DrawSpecies }) {
+  const config = DRAW_SPECIES[species];
+  const { data, loading, error } = useCsvData(`/data/${config.baseFile}?v=${CSV_VERSION}`);
+  const { data: subtableData } = useCsvData(`/data/${config.subtableFile}?v=${CSV_VERSION}`);
+  const { data: codePages } = useCsvData(`/data/${config.codePagesFile}?v=${CSV_VERSION}`);
+  const { favorites, toggleFavorite, clearAllFavorites } = useFavorites(`${species}_draw_new`);
   const { user } = useAuth();
-  const oddsQuery = useDrawOdds28(odds28, user?.id);
+  const oddsQuery = useDrawOdds28(odds28, user?.id, config.oddsFile);
   const oddsIndex = useMemo(() => indexOdds28(oddsQuery.data ?? []), [oddsQuery.data]);
-  const statePrefix = odds28 ? "antelopeDraw28" : "antelopeDrawNew";
+  const statePrefix = `${species}Draw${odds28 ? "28" : "New"}`;
   const isMobile = useIsMobile();
   const [currentPage, setCurrentPage] = useState(1);
   const [sortColumn, setSortColumn] = useState<string | null>(null);
@@ -118,16 +120,16 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
     const loadPreferencePoints = async () => {
       if (!user || (linkedHuntCode && !odds28)) return;
       try {
-        const { data: profile, error } = await supabase.from("profiles").select("antelope_preference_points, state_residency").eq("id", user.id).maybeSingle();
-        if (error) { console.error("Error loading antelope preference points:", error); return; }
+        const { data: profile, error } = await supabase.from("profiles").select("antelope_preference_points, deer_preference_points, elk_preference_points, state_residency").eq("id", user.id).maybeSingle();
+        if (error) { console.error(`Error loading ${species} preference points:`, error); return; }
         if (profile) {
-          const points = profile.antelope_preference_points || 0;
+          const points = profile[config.profilePoints] || 0;
           if (!pointsInitialized) {
             setUserPreferencePoints(points);
             if (!odds28) setMaxPoints(points);
             setPointsInitialized(true);
           }
-          const sessionKey = `hunterClass_autoSet_${odds28 ? "antelope28" : "antelopeNew"}_${user.id}`;
+          const sessionKey = `hunterClass_autoSet_${species}${odds28 ? "28" : "New"}_${user.id}`;
           const alreadySet = sessionStorage.getItem(sessionKey);
           if (!alreadySet && !hunterClassManuallyChanged) {
             const residency = profile.state_residency || '';
@@ -136,10 +138,10 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
             sessionStorage.setItem(sessionKey, 'true');
           }
         }
-      } catch (error) { console.error("Error loading antelope preference points:", error); }
+      } catch (error) { console.error(`Error loading ${species} preference points:`, error); }
     };
     loadPreferencePoints();
-  }, [user, hunterClassManuallyChanged, pointsInitialized, linkedHuntCode, odds28]);
+  }, [user, hunterClassManuallyChanged, pointsInitialized, linkedHuntCode, odds28, species, config.profilePoints]);
 
   const huntCodeMap = useMemo(() => {
     const norm = (v: any) => String(v ?? "").replace(/\uFEFF/g, "").replace(/\u00A0/g, " ").trim().toUpperCase();
@@ -279,7 +281,7 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
     });
   };
 
-  if (loading) return <div className="p-8 text-center">Loading antelope draw data...</div>;
+  if (loading) return <div className="p-8 text-center">Loading {species} draw data...</div>;
   if (error) return <div className="p-8 text-center text-destructive">Error: {error}</div>;
 
   const visibleColumns = (showPreviousYears
@@ -349,7 +351,7 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
     Chance_at_DOL: "Odds of drawing with the Drawn Out Level points in 2026.",
     slope: "Trend of points required over the last three draws. Green down = easier, Red up = harder.",
     Chance_with_First_choice: "Your odds of drawing with your preference points if this were your first choice in the 2026 draw.",
-    Odds28: "Total_Odds from Ant_28_Odds.csv, matched by hunt code, adult residency class, and your selected preference points. If your points exceed the highest ppApplicant value for that hunt code and class, the odds are 100%. A dash means no matching odds are available.",
+    Odds28: `Total_Odds from ${config.oddsFile}, matched by hunt code, adult residency class, and your selected preference points. If your points exceed the highest ppApplicant value for that hunt code and class, the odds are 100%. A dash means no matching odds are available.`,
   };
 
   const renderTrendArrow = (value: any) => {
@@ -378,7 +380,7 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
                           <th className="border p-1 text-primary-foreground">Public Acres</th>
                           <th className="border p-1 text-primary-foreground">DAU</th>
                           <th className="border p-1 text-primary-foreground w-24">DAU Population Estimate</th>
-                          <th className="border p-1 text-primary-foreground w-24">DAU Buck:Doe ratio</th>
+                          <th className="border p-1 text-primary-foreground w-24">{config.ratioLabel}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -392,7 +394,7 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
                             <td className="border p-1">{subRow['Acres Public'] || ''}</td>
                             <td className="border p-1">{subRow.DAU || ''}</td>
                             <td className="border p-1 w-24">{subRow['Population'] || ''}</td>
-                            <td className="border p-1 w-24">{subRow['Buck/Doe Ratio'] || ''}</td>
+                            <td className="border p-1 w-24">{subRow[config.ratioField] || ''}</td>
                           </tr>;
                         })}
                       </tbody>
@@ -443,10 +445,10 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
 
 
       <div className="space-y-2">
-        <Label htmlFor={odds28 ? "antelope28-user-points" : undefined}>Your Pronghorn Preference Points</Label>
+        <Label htmlFor={odds28 ? `${species}28-user-points` : undefined}>Your {config.label} Preference Points</Label>
         {odds28 ? <>
           <Input
-            id="antelope28-user-points"
+            id={`${species}28-user-points`}
             type="number"
             min="0"
             step="1"
@@ -477,8 +479,8 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
       </>}
 
       {odds28 && <div className="space-y-2">
-        <Label htmlFor="antelope28-min-draw-chance">Minimum chance to draw with {userPreferencePoints} preference points: {minDrawChance}% (2028 rules)</Label>
-        <input id="antelope28-min-draw-chance" type="range" min="0" max="100" value={minDrawChance} onChange={e => setMinDrawChance(Number(e.target.value))} className="w-full" />
+        <Label htmlFor={`${species}28-min-draw-chance`}>Minimum chance to draw with {userPreferencePoints} preference points: {minDrawChance}% (2028 rules)</Label>
+        <input id={`${species}28-min-draw-chance`} type="range" min="0" max="100" value={minDrawChance} onChange={e => setMinDrawChance(Number(e.target.value))} className="w-full" />
       </div>}
 
       <div className="space-y-2">
@@ -717,7 +719,7 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
               const huntCode = row.Tag;
               const isFavorited = favorites.has(huntCode);
               const pageNum = huntCodeMap[String(huntCode ?? "").replace(/\uFEFF/g, "").replace(/\u00A0/g, " ").trim().toUpperCase()];
-              const pdfUrl = "https://cpw.widen.net/s/vtght5qc8p/postdrawrecapreport_prong-26_05212026_1006";
+              const pdfUrl = config.pdfUrl;
               const pdfViewerUrl = `${pdfUrl}${pageNum ? `#page=${pageNum}` : ''}`;
               // Get valid GMU numbers from the row
               const validGmus = String(row["Valid GMUs"] || "").split(",").map(u => u.trim()).filter(Boolean);

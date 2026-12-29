@@ -1,4 +1,5 @@
 # Current tasks
+- Completed: /deer-draw28 and /elk-draw28 with species-specific source files and profile points, shared 2028 filters/calculations/pop-out details, and existing Pro access. All 66 tests pass; live uploaded CSV matches, editable odds, 100% above maximum, Close, and signed-out gates verified.
 - Completed: 2028-only non-resident DOL fallback, right-centered scrollable tag-details popup with persistent Close control, hidden previous-year toggle (saved state ignored), and minimum chance labeled as 2028 rules. Live CSV/browser checks passed; all 51 tests pass.
 - Completed: /antelope-draw28 hides the two columns under the shared "2026" header and renames the chance column to "2026 Chance with your preference points"; /antelope-draw unchanged. 7 page tests pass and live header checks on both pages confirmed.
 - Completed: /antelope-draw28 now has editable profile-initialized preference points, a minimum 2028 chance slider, 100% odds above each Tag/Class maximum, and expanded per-point odds details; 43 tests pass and live uploaded CSV checks passed.
