@@ -86,3 +86,18 @@ export function formatOdds28Value(value: unknown): string {
   const parsed = Number(text);
   return Number.isFinite(parsed) && parsed >= 0 && parsed <= 1 ? formatOdds28(parsed) : "—";
 }
+
+/** Historical comparison for the 2028 page; never changes the source row. */
+export function historicalChance28(row: OddsRow, residentRow: OddsRow | undefined, points: number): string {
+  const dolText = normalize(row.Drawn_out_level).replace(/\s+/g, " ").toLowerCase();
+  const useResident = row.Class === "A_NR" && (dolText === "no apps" || dolText === "none drawn") &&
+    residentRow?.Class === "A_R" && normalize(residentRow.Tag) === normalize(row.Tag);
+  const source = useResident ? residentRow : row;
+  const dol = normalize(source.Drawn_out_level).replace(/\s+/g, " ");
+  if (dol === "Leftover" || dol.startsWith("Choice")) return "100%";
+  const level = parseFloat(dol || "0");
+  if (Number.isNaN(level)) return row.Chance_with_First_choice || "";
+  if (points > level) return "100%";
+  if (points < level) return "0%";
+  return source.Chance_at_DOL || "";
+}

@@ -21,7 +21,7 @@ import { SuccessRateYearChart } from "./SuccessRateYearChart";
 import { DrawOdds28Table } from "./DrawOdds28Table";
 import { useLinkedHuntCodeFilter } from "@/hooks/useLinkedHuntCodeFilter";
 import { useDrawOdds28 } from "@/hooks/useDrawOdds28";
-import { indexOdds28, findOdds28, formatOdds28, getOdds28Rows } from "@/lib/drawOdds28";
+import { indexOdds28, findOdds28, formatOdds28, getOdds28Rows, historicalChance28 } from "@/lib/drawOdds28";
 import { Link } from "react-router-dom";
 const ROWS_PER_PAGE = 50;
 
@@ -55,6 +55,8 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
+  const [detailRow, setDetailRow] = useState<any | null>(null);
+  const residentRows = useMemo(() => new Map(data.filter((row: any) => row.Class === "A_R").map((row: any) => [String(row.Tag).trim(), row])), [data]);
   const [showMobileFilters, setShowMobileFilters] = useState(true);
   const [unitSearch, setUnitSearch] = usePersistedState(`${statePrefix}_unitSearch`, "");
   const [sexFilter, setSexFilter] = usePersistedState<string[]>(`${statePrefix}_sexFilter`, ["All"]);
@@ -72,7 +74,8 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
   const [showNoApplicants, setShowNoApplicants] = usePersistedState(`${statePrefix}_showNoApplicants`, "no");
   const [listFilter, setListFilter] = usePersistedState<string[]>(`${statePrefix}_listFilter`, ["Any"]);
   const [showFavoritesOnly, setShowFavoritesOnly] = usePersistedState(`${statePrefix}_showFavoritesOnly`, false);
-  const [showPreviousYears, setShowPreviousYears] = usePersistedState(`${statePrefix}_showPreviousYears`, false);
+  const [savedShowPreviousYears, setShowPreviousYears] = usePersistedState(`${statePrefix}_showPreviousYears`, false);
+  const showPreviousYears = !odds28 && savedShowPreviousYears;
   const [showUnitStats, setShowUnitStats] = usePersistedState(`${statePrefix}_showUnitStats`, false);
   const UNIT_STAT_COLS = ["Total_Acres", "Public_Acres", "Public_Percent"];
   const [showNoPointsOnly, setShowNoPointsOnly] = usePersistedState(`${statePrefix}_showNoPointsOnly`, false);
@@ -236,8 +239,10 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
   const sortedData = useMemo(() => {
     if (!sortColumn) return filteredData;
     return [...filteredData].sort((a: any, b: any) => {
-      const aVal = sortColumn === "Odds28" ? findOdds28(oddsIndex, a.Tag, hunterClass, userPreferencePoints) : a[sortColumn];
-      const bVal = sortColumn === "Odds28" ? findOdds28(oddsIndex, b.Tag, hunterClass, userPreferencePoints) : b[sortColumn];
+      const sortValue = (row: any) => sortColumn === "Odds28" ? findOdds28(oddsIndex, row.Tag, hunterClass, userPreferencePoints)
+        : odds28 && sortColumn === "Chance_with_First_choice" ? historicalChance28(row, residentRows.get(String(row.Tag).trim()), userPreferencePoints) : row[sortColumn];
+      const aVal = sortValue(a);
+      const bVal = sortValue(b);
       if (sortColumn === "Odds28") {
         if (aVal === undefined) return bVal === undefined ? 0 : 1;
         if (bVal === undefined) return -1;
@@ -251,7 +256,7 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
       if (aStr > bStr) return sortDirection === "asc" ? 1 : -1;
       return 0;
     });
-  }, [filteredData, sortColumn, sortDirection, oddsIndex, hunterClass, userPreferencePoints]);
+  }, [filteredData, sortColumn, sortDirection, oddsIndex, hunterClass, userPreferencePoints, odds28, residentRows]);
 
   const paginatedData = useMemo(() => {
     const start = (currentPage - 1) * ROWS_PER_PAGE;
@@ -359,6 +364,48 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
     </div>;
   };
 
+  const renderTagDetails = (row: any) => {
+    const validGmus = String(row["Valid GMUs"] || "").split(",").map(unit => unit.trim()).filter(Boolean);
+    const matchingSubtableRows = validGmus.map(unit => subtableByUnit[unit]).filter(Boolean);
+    const matchingOdds28Rows = odds28 ? getOdds28Rows(oddsIndex, row.Tag, row.Class) : [];
+    return <div className="min-w-0 text-popover-foreground">
+                    {matchingSubtableRows.length > 0 && <>
+                    <table className="w-full text-sm">
+                      <thead className="gradient-primary">
+                        <tr>
+                          <th className="border p-1 text-primary-foreground">Unit</th>
+                          <th className="border p-1 text-primary-foreground">Acres</th>
+                          <th className="border p-1 text-primary-foreground">Public Acres</th>
+                          <th className="border p-1 text-primary-foreground">DAU</th>
+                          <th className="border p-1 text-primary-foreground w-24">DAU Population Estimate</th>
+                          <th className="border p-1 text-primary-foreground w-24">DAU Buck:Doe ratio</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {matchingSubtableRows.map((subRow: any) => {
+                          const unitVal = String(subRow.Unit || '');
+                          return <tr key={unitVal}>
+                            <td className="border p-1 text-primary-dark">
+                              <UnitMapLink unit={unitVal} />
+                            </td>
+                            <td className="border p-1">{subRow.Acres || ''}</td>
+                            <td className="border p-1">{subRow['Acres Public'] || ''}</td>
+                            <td className="border p-1">{subRow.DAU || ''}</td>
+                            <td className="border p-1 w-24">{subRow['Population'] || ''}</td>
+                            <td className="border p-1 w-24">{subRow['Buck/Doe Ratio'] || ''}</td>
+                          </tr>;
+                        })}
+                      </tbody>
+                    </table>
+                    </>}
+                    {(odds28 || matchingSubtableRows.length > 0) && <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <DolYearChart row={row} />
+                      <SuccessRateYearChart row={row} />
+                    </div>}
+                    {odds28 && <DrawOdds28Table rows={matchingOdds28Rows} />}
+    </div>;
+  };
+
   return <div className="flex flex-col lg:flex-row gap-4 h-full">
     <aside className={`w-full lg:w-64 bg-card p-4 rounded-lg border space-y-4 overflow-y-auto ${!showMobileFilters ? 'hidden' : 'block'} md:block`}>
       <Button onClick={() => setShowMobileFilters(false)} className="w-full mb-4 md:hidden shadow-[0_4px_0_0_hsl(180,30%,45%)] hover:shadow-[0_2px_0_0_hsl(180,30%,45%)] hover:translate-y-[2px] active:shadow-none active:translate-y-[4px] transition-all">
@@ -373,12 +420,12 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
         </div>
       </div>
 
-      <div className="space-y-2">
+      {!odds28 && <div className="space-y-2">
         <div className="flex items-center justify-between">
           <Label>See previous year draw results</Label>
           <Switch checked={showPreviousYears} onCheckedChange={setShowPreviousYears} />
         </div>
-      </div>
+      </div>}
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
@@ -430,7 +477,7 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
       </>}
 
       {odds28 && <div className="space-y-2">
-        <Label htmlFor="antelope28-min-draw-chance">Minimum chance to draw with {userPreferencePoints} preference points: {minDrawChance}%</Label>
+        <Label htmlFor="antelope28-min-draw-chance">Minimum chance to draw with {userPreferencePoints} preference points: {minDrawChance}% (2028 rules)</Label>
         <input id="antelope28-min-draw-chance" type="range" min="0" max="100" value={minDrawChance} onChange={e => setMinDrawChance(Number(e.target.value))} className="w-full" />
       </div>}
 
@@ -679,7 +726,7 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
               const matchingOdds28Rows = odds28 ? getOdds28Rows(oddsIndex, row.Tag, hunterClass) : [];
 
               return <Fragment key={idx}>
-                <tr className="group hover:bg-accent cursor-pointer" onClick={() => toggleRow(idx)}>
+                <tr className="group hover:bg-accent cursor-pointer" onClick={() => odds28 ? setDetailRow(row) : toggleRow(idx)}>
                   <td className="border border-border p-2 text-center" onClick={e => e.stopPropagation()}>
                     <Star className={`w-5 h-5 cursor-pointer ${isFavorited ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground"}`} onClick={() => toggleFavorite(huntCode)} />
                   </td>
@@ -687,7 +734,10 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
                     let cellValue = row[col] || "";
                     if (col === "Odds28") cellValue = user && !oddsQuery.isPending && !oddsQuery.isError
                       ? formatOdds28(findOdds28(oddsIndex, row.Tag, hunterClass, userPreferencePoints)) : "—";
-                    if (col === "Chance_with_First_choice") {
+                    if (col === "Chance_with_First_choice" && odds28) {
+                      cellValue = historicalChance28(row, residentRows.get(String(row.Tag).trim()), userPreferencePoints);
+                    }
+                    if (col === "Chance_with_First_choice" && !odds28) {
                       const dolStr = String(row.Drawn_out_level || "").trim();
                       const isLeftoverOrChoice = dolStr === "Leftover" || dolStr.startsWith("Choice");
                       if (isLeftoverOrChoice) { cellValue = "100%"; }
@@ -706,48 +756,15 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
 
                     return <td key={col} className={`border border-border p-2 align-top ${hybridHighlightClass}`} style={col === "Valid GMUs" || col === "Notes" ? { width: "100px", minWidth: "100px", maxWidth: "100px", whiteSpace: "normal", wordBreak: "break-word", overflowWrap: "break-word" } : undefined}>
                       {col === "Tag" ? <div className="flex items-center gap-2 text-primary-dark group-hover:text-primary">
-                        <span>{isExpanded ? "▼" : "▶"}</span>
+                        <button type="button" aria-label={`View details for ${huntCode}`} aria-expanded={odds28 ? detailRow === row : isExpanded} onClick={e => { e.stopPropagation(); odds28 ? setDetailRow(row) : toggleRow(idx); }}>{isExpanded ? "▼" : "▶"}</button>
                         <a href={pdfViewerUrl} target="_blank" rel="noopener noreferrer" className="hover:underline" onClick={e => e.stopPropagation()}>{huntCode}</a>
                       </div> : col === "slope" ? renderTrendArrow(row[col]) : col === "Valid GMUs" || col === "Notes" ? <span title={row[col] || ""}>{row[col] || ""}</span> : cellValue}
                     </td>;
                   })}
                 </tr>
-                {isExpanded && (matchingSubtableRows.length > 0 || matchingOdds28Rows.length > 0) && <tr>
+                {!odds28 && isExpanded && (matchingSubtableRows.length > 0 || matchingOdds28Rows.length > 0) && <tr>
                   <td colSpan={visibleColumns.length + 1} className="border border-border p-4 bg-primary-foreground text-popover-foreground">
-                    {matchingSubtableRows.length > 0 && <>
-                    <table className="w-full text-sm">
-                      <thead className="gradient-primary">
-                        <tr>
-                          <th className="border p-1 text-primary-foreground">Unit</th>
-                          <th className="border p-1 text-primary-foreground">Acres</th>
-                          <th className="border p-1 text-primary-foreground">Public Acres</th>
-                          <th className="border p-1 text-primary-foreground">DAU</th>
-                          <th className="border p-1 text-primary-foreground w-24">DAU Population Estimate</th>
-                          <th className="border p-1 text-primary-foreground w-24">DAU Buck:Doe ratio</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {matchingSubtableRows.map((subRow: any) => {
-                          const unitVal = String(subRow.Unit || '');
-                          return <tr key={unitVal}>
-                            <td className="border p-1 text-primary-dark">
-                              <UnitMapLink unit={unitVal} />
-                            </td>
-                            <td className="border p-1">{subRow.Acres || ''}</td>
-                            <td className="border p-1">{subRow['Acres Public'] || ''}</td>
-                            <td className="border p-1">{subRow.DAU || ''}</td>
-                            <td className="border p-1 w-24">{subRow['Population'] || ''}</td>
-                            <td className="border p-1 w-24">{subRow['Buck/Doe Ratio'] || ''}</td>
-                          </tr>;
-                        })}
-                      </tbody>
-                    </table>
-                    <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-                      <DolYearChart row={row} />
-                      <SuccessRateYearChart row={row} />
-                    </div>
-                    </>}
-                    {odds28 && <DrawOdds28Table rows={matchingOdds28Rows} />}
+                    {renderTagDetails(row)}
                   </td>
                 </tr>}
               </Fragment>;
@@ -756,5 +773,13 @@ export function AntelopeDrawTableNew({ odds28 = false }: { odds28?: boolean }) {
         </table>
       </div>
     </main>
+    {odds28 && <Dialog open={!!detailRow} onOpenChange={open => { if (!open) setDetailRow(null); }}>
+      <DialogContent aria-describedby={undefined} className="left-auto right-4 top-1/2 translate-x-0 flex flex-col w-[min(900px,calc(100vw-2rem))] max-w-none max-h-[calc(100dvh-2rem)] overflow-hidden">
+        <DialogHeader className="shrink-0 pr-6"><DialogTitle>Hunt code {detailRow?.Tag} details</DialogTitle></DialogHeader>
+        <div data-testid="tag-details-scroll" className="min-h-0 overflow-y-auto overscroll-contain">
+          {detailRow && renderTagDetails(detailRow)}
+        </div>
+      </DialogContent>
+    </Dialog>}
   </div>;
 }

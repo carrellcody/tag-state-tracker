@@ -61,23 +61,26 @@ describe("Pronghorn 2028 page", () => {
 
     fireEvent.change(points, { target: { value: "3" } });
     expect(await screen.findByText("90%")).toBeInTheDocument();
-    const chance = screen.getByLabelText("Minimum chance to draw with 3 preference points: 0%");
+    const chance = screen.getByLabelText("Minimum chance to draw with 3 preference points: 0% (2028 rules)");
     fireEvent.change(chance, { target: { value: "95" } });
     expect(await screen.findByText("0 tags match")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Minimum chance to draw with 3 preference points: 95%"), { target: { value: "90" } });
+    fireEvent.change(screen.getByLabelText("Minimum chance to draw with 3 preference points: 95% (2028 rules)"), { target: { value: "90" } });
     expect(await screen.findByText("90%")).toBeInTheDocument();
 
     fireEvent.change(points, { target: { value: "4" } });
     expect(await screen.findAllByText("100%")).toHaveLength(2);
-    expect(screen.getByLabelText("Minimum chance to draw with 4 preference points: 90%")).toBeInTheDocument();
+    expect(screen.getByLabelText("Minimum chance to draw with 4 preference points: 90% (2028 rules)")).toBeInTheDocument();
   });
   it("drops the 2026 drawn-out-level columns and labels the chance column with its year", async () => {
+    sessionStorage.setItem("antelopeDraw28_showPreviousYears", "true");
     show(<AntelopeDraw28 />);
     expect(await screen.findByText("2026 Chance with your preference points")).toBeInTheDocument();
     expect(screen.queryByText("Chance with your preference points")).not.toBeInTheDocument();
     expect(screen.queryByText("Drawn Out Level")).not.toBeInTheDocument();
     expect(screen.queryByText("Chance at DOL")).not.toBeInTheDocument();
     expect(screen.queryByText("2026")).not.toBeInTheDocument();
+    expect(screen.queryByText("See previous year draw results")).not.toBeInTheDocument();
+    expect(screen.queryByText("2023")).not.toBeInTheDocument();
   });
   it("keeps the 2026 drawn-out-level columns and plain chance header on the original page", async () => {
     show(<AntelopeDrawNew />);
@@ -86,11 +89,13 @@ describe("Pronghorn 2028 page", () => {
     expect(screen.getByText("Drawn Out Level")).toBeInTheDocument();
     expect(screen.getByText("Chance at DOL")).toBeInTheDocument();
     expect(screen.getByText("2026")).toBeInTheDocument();
+    expect(screen.getByText("See previous year draw results")).toBeInTheDocument();
   });
   it("shows preference, bonus, and total odds under the expanded tag", async () => {
     show(<AntelopeDraw28 />);
     const huntCode = await screen.findByText("AE006W1R");
     fireEvent.click(huntCode.closest("tr")!);
+    expect(await screen.findByRole("dialog", { name: "Hunt code AE006W1R details" })).toBeInTheDocument();
     expect(await screen.findByText("2028 Draw Odds by Preference Points")).toBeInTheDocument();
     expect(screen.getByText("Preference points")).toBeInTheDocument();
     expect(screen.getByText("Odds to draw with preference points")).toBeInTheDocument();
@@ -100,5 +105,8 @@ describe("Pronghorn 2028 page", () => {
     expect(screen.getByText("10%")).toBeInTheDocument();
     expect(screen.getByText("70%")).toBeInTheDocument();
     expect(screen.getByText("15%")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByText("AE006W1R")).toBeInTheDocument();
   });
 });

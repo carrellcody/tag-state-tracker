@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseOdds28, indexOdds28, findOdds28, formatOdds28, formatOdds28Value, getOdds28Rows } from "./drawOdds28";
+import { parseOdds28, indexOdds28, findOdds28, formatOdds28, formatOdds28Value, getOdds28Rows, historicalChance28 } from "./drawOdds28";
 
 const rows = parseOdds28(`Tag,Class,ppApplicant,Total_Odds,PP_Odds,Bonus_Odds
 AE006W1R,Adult_Res,2,0.375,0.2,0.1
@@ -8,6 +8,26 @@ AE006W1R,Adult_Res,3,0.9,0.7,0.15
 AM010O1R,Adult_Res,2,1,0.8,0.2
 AE006W1R,Adult_Res,0,0,0,0`);
 const index = indexOdds28(rows);
+
+describe("2028 page historical chance fallback", () => {
+  const resident = { Tag: "AF079P5R", Class: "A_R", Drawn_out_level: "0 Pref \r\nPoints", Chance_at_DOL: "100.0%" };
+  it.each(["No apps", "None Drawn", " None \r\n Drawn ", "NO APPS"])("uses the matching resident DOL for %s", value => {
+    const row = { Tag: "AF079P5R", Class: "A_NR", Drawn_out_level: value, Chance_with_First_choice: "NA", Chance_at_DOL: "NA" };
+    expect(historicalChance28(row, resident, 1)).toBe("100%");
+    expect(historicalChance28(row, resident, 0)).toBe("100.0%");
+    expect(historicalChance28(row, { ...resident, Drawn_out_level: "2 Pref Points" }, 1)).toBe("0%");
+  });
+  it("keeps valid non-resident DOL and tie odds", () => {
+    expect(historicalChance28({ Tag: resident.Tag, Class: "A_NR", Drawn_out_level: "3", Chance_at_DOL: "25%" }, resident, 3)).toBe("25%");
+  });
+  it("never borrows from another tag or for a resident or youth row", () => {
+    const row = { Tag: resident.Tag, Class: "A_NR", Drawn_out_level: "None Drawn", Chance_with_First_choice: "NA" };
+    expect(historicalChance28(row, { ...resident, Tag: "OTHER" }, 1)).toBe("NA");
+    expect(historicalChance28(row, undefined, 1)).toBe("NA");
+    expect(historicalChance28({ ...row, Class: "Y_NR" }, resident, 1)).toBe("NA");
+    expect(historicalChance28({ ...row, Class: "A_R" }, resident, 1)).toBe("NA");
+  });
+});
 
 describe("2028 odds matching", () => {
   it("matches the hunt code rather than another tag", () => {
